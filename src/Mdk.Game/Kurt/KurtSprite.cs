@@ -84,6 +84,9 @@ public sealed class KurtSprite
     /// <summary>The 1996 demo's frames: the helmet (played backwards when it comes off), backing up.</summary>
     private const string Helmet = "K_HELM";
     private const string BackUp = "K_BCKUP";
+    /// <summary>Kurt seen from below and from above as the view tilts (0x4646a4, state 0x324).</summary>
+    private const string LookUp = "K_LOOKU";
+    private const string LookDown = "K_LOOKD";
 
     private enum Repeat { Once, Loop }
 
@@ -93,7 +96,11 @@ public sealed class KurtSprite
 
     /// <summary>The animations Kurt is drawn with: TRAVSPRT.BNI's, then the levels' (the HD textures' export).</summary>
     public static IEnumerable<string> Drawn =>
-        Animations.Values.Select(a => a.Name).Append(ChuteSway).Append(MuzzleFlash).Append(BackUp).Concat(LevelAnimations).Distinct();
+        OwnAnimations.Concat(LevelAnimations).Distinct();
+
+    /// <summary>The animations Kurt is drawn with from TRAVSPRT.BNI.</summary>
+    private static IEnumerable<string> OwnAnimations =>
+        Animations.Values.Select(a => a.Name).Append(ChuteSway).Append(MuzzleFlash).Append(BackUp).Append(LookUp).Append(LookDown);
 
     private readonly Renderer _renderer;
     private readonly Bni _sprites;
@@ -118,7 +125,7 @@ public sealed class KurtSprite
         _mesh = renderer.CreateDynamicMesh(FrameVertices);
         _muzzleMesh = renderer.CreateDynamicMesh(QuadVertices);
         var animations = new List<SpriteAnimation>();
-        foreach (var name in Animations.Values.Select(a => a.Name).Append(ChuteSway).Append(MuzzleFlash).Append(BackUp).Distinct())
+        foreach (var name in OwnAnimations.Distinct())
         {
             if (sprites.Has(name))
             {
@@ -326,6 +333,18 @@ public sealed class KurtSprite
     public static float Mirror(Kurt kurt) =>
         kurt.Current == Kurt.State.RollLeft ? -1f : 1f;
 
+    /// <summary>The frame of Kurt standing with the view tilted a <paramref name="share"/> of the way
+    /// to its limit (negative up, positive down), by that share of the animation, rounded down
+    /// (0x4646a4, state 0x324). The original holds the look on a key and the tilt returns on release,
+    /// so it shows them over any animation; here the mouse's tilt stays, so only standing. Frame 0
+    /// is the plain stance: null, the standing animation plays on (K_LOOKD's frame 0 is oversized).</summary>
+    public static (string Name, int Frame)? LookPose(float share, int upFrames, int downFrames)
+    {
+        var (name, count) = share < 0f ? (LookUp, upFrames) : (LookDown, downFrames);
+        var frame = (int)(MathF.Min(MathF.Abs(share), 1f) * (count - 1));
+        return frame > 0 ? (name, frame) : null;
+    }
+
     /// <summary>The animation and frame of Kurt's state; the chute opens, then sways.</summary>
     private (string Name, int Frame) Pick(Kurt kurt)
     {
@@ -338,6 +357,12 @@ public sealed class KurtSprite
         if (kurt.ChuteClosing)
         {
             return (ChuteOpening, ChuteClosedFrame);
+        }
+
+        if (kurt.Current is Kurt.State.Still or Kurt.State.Idle
+            && LookPose(kurt.LookShare, FrameCount(LookUp), FrameCount(LookDown)) is { } look)
+        {
+            return look;
         }
 
         var (name, repeat) = Animations[kurt.Current];

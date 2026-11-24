@@ -20,6 +20,45 @@ public class KurtSpriteTests
     private static readonly Vector3 Bottom = Feet - SpriteUp * 0.6f;
 
     [Theory]
+    // Level, and up to the first frame's share: the standing animation.
+    [InlineData(0f, null, 0)]
+    [InlineData(0.05f, null, 0)]
+    [InlineData(-0.15f, null, 0)]
+    // K_LOOKD's 12 frames, K_LOOKU's 6, rounded down.
+    [InlineData(0.1f, "K_LOOKD", 1)]
+    [InlineData(0.5f, "K_LOOKD", 5)]
+    [InlineData(1f, "K_LOOKD", 11)]
+    [InlineData(-0.5f, "K_LOOKU", 2)]
+    [InlineData(-1f, "K_LOOKU", 5)]
+    // The automatic pitch alone can go past the limit.
+    [InlineData(1.5f, "K_LOOKD", 11)]
+    public void TheViewsTiltPicksTheLookFrame(float share, string? name, int frame)
+    {
+        var pose = KurtSprite.LookPose(share, 6, 12);
+
+        Assert.Equal(name, pose?.Name);
+        Assert.Equal(frame, pose?.Frame ?? 0);
+    }
+
+    [Fact]
+    public void NoLookFramesInTheDataMeansTheStandingAnimation()
+    {
+        Assert.Null(KurtSprite.LookPose(1f, 0, 0));
+        Assert.Null(KurtSprite.LookPose(-1f, 0, 0));
+    }
+
+    [Theory]
+    [InlineData(0f, 4f, 0f)]
+    [InlineData(43f, 4f, 0.5f)]
+    [InlineData(86f, 4f, 1f)]
+    [InlineData(-32f, 4f, -0.5f)]
+    [InlineData(-64f, 4f, -1f)]
+    public void TheLookIsAShareOfTheWayToItsLimit(float look, float auto, float share)
+    {
+        Assert.Equal(share, FollowCamera.LookShare(look, auto), 3);
+    }
+
+    [Theory]
     [InlineData(0f)]
     [InlineData(0.5f)]
     public void ShadowStaysAboveTheFloor(float bump)

@@ -106,6 +106,7 @@ public sealed class FollowCamera(ArenaSpace? space = null)
         if (kurt.TopDownHeight is { } height)
         {
             LookDown(kurt, height);
+            kurt.LookShare = 0f;
             return;
         }
 
@@ -136,6 +137,7 @@ public sealed class FollowCamera(ArenaSpace? space = null)
         _lookOffset = ClampLook(_lookOffset, auto);
         var pitch = ViewPitch(auto + _lookOffset);
         kurt.ViewPitch = float.RadiansToDegrees(pitch);
+        kurt.LookShare = LookShare(_lookOffset, auto);
         var facing = kurt.Facing;
         Position = Point(kurt.Feet, facing, pitch, kurt.CameraPivot);
         if (space != null && !kurt.Sniping && !kurt.Frozen && kurt.Current != Kurt.State.Dead)
@@ -156,6 +158,14 @@ public sealed class FollowCamera(ArenaSpace? space = null)
     /// limits; the <paramref name="auto"/> pitch (arena, air, climb) alone may go past them.</summary>
     private static float ClampLook(float look, float auto) =>
         Math.Clamp(look, MathF.Min(LookUpLimit - auto, 0f), MathF.Max(LookDownLimit - auto, 0f));
+
+    /// <summary>The <paramref name="look"/> as a share of the way from the <paramref name="auto"/> pitch
+    /// to the look's limit on its side (negative up, positive down; 0x4646a4, state 0x324).</summary>
+    public static float LookShare(float look, float auto)
+    {
+        var limit = look < 0f ? LookUpLimit - auto : LookDownLimit - auto;
+        return look != 0f && look * limit > 0f ? MathF.Abs(look / limit) * MathF.Sign(look) : 0f;
+    }
 
     /// <summary>The view's pitch (radians) for <paramref name="degrees"/> down, short of straight up or
     /// down: at 90° the view's up has no way to point, and the float cosine's sign turned it over.</summary>
@@ -203,8 +213,10 @@ public sealed class FollowCamera(ArenaSpace? space = null)
             return;
         }
 
-        var pitch = ViewPitch(FrameBlend.Lerp(from.Pitch, _aim.Pitch, alpha) + _lookOffset);
+        var auto = FrameBlend.Lerp(from.Pitch, _aim.Pitch, alpha);
+        var pitch = ViewPitch(auto + _lookOffset);
         kurt.ViewPitch = float.RadiansToDegrees(pitch);
+        kurt.LookShare = LookShare(_lookOffset, auto);
         Position = Point(feet, facing, pitch, FrameBlend.Lerp(from.Pivot, _aim.Pivot, alpha));
         Orient(facing, pitch);
         Turn(ShakeOffset * float.DegreesToRadians(FieldOfView) / ViewHeight, float.DegreesToRadians(FrameBlend.Lerp(from.Roll, _aim.Roll, alpha)));

@@ -121,6 +121,9 @@ public sealed partial class Kurt(ArenaSpace space, SoundMixer mixer, Func<Kurt.S
     public bool OnFloor;
     public bool ChuteOpen;
     public State Current = State.Still;
+    /// <summary>The mouse's look as a share of the way to its limit (negative up, positive down):
+    /// the frame he stands in (<see cref="KurtSprite.LookPose"/>). Set by the follow camera.</summary>
+    public float LookShare;
     /// <summary>The chute closed in the air this tick: K_CHUTE's closing frame shows once.</summary>
     public bool ChuteClosing { get; private set; }
     /// <summary>The solid object boxes of Kurt's arena within a region (set by the scripts runtime).</summary>
