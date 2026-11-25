@@ -207,6 +207,7 @@ namespace Mdk::Engine::Platform
     void Input::Press(MenuKey key)
     {
         _menuPressed.insert(key);
+        _backCalled = _backCalled || key == MenuKey::Back;
         _anyPressed = true;
     }
 
@@ -220,6 +221,7 @@ namespace Mdk::Engine::Platform
     {
         _pressed.clear();
         _menuPressed.clear();
+        _backCalled = false;
         _rawPressed.clear();
         _clicked.clear();
         _pointerMoved = false;

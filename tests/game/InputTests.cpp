@@ -328,3 +328,31 @@ TEST_CASE("InputTests.AnotherAlwaysRunKeyToggles")
     CHECK(input.IsDown(Key::Turbo));
 }
 
+TEST_CASE("InputTests.OnlyStartPausesFromTheGamepad")
+{
+    // B goes back in the menus; in play it is only its binding (Run), or nothing.
+    auto input = NewInput();
+    input.SetPadButton(PadButton::East, Input::State::Down);
+    CHECK(input.WasPressed(MenuKey::Back));
+    CHECK(input.IsDown(Key::Turbo));
+    CHECK_FALSE(input.PausePressed());
+
+    // Start pauses, B held or not.
+    input.BeginFrame();
+    input.SetPadButton(PadButton::Start, Input::State::Down);
+    CHECK(input.PausePressed());
+
+    input.BeginFrame();
+    CHECK_FALSE(input.PausePressed());
+}
+
+TEST_CASE("InputTests.TheProgramsBackPauses")
+{
+    // --press=Menu.Back and the on-screen pause button.
+    auto input = NewInput();
+    input.Press(MenuKey::Back);
+    CHECK(input.PausePressed());
+    input.BeginFrame();
+    CHECK_FALSE(input.PausePressed());
+}
+

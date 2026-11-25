@@ -119,6 +119,10 @@ namespace Mdk::Engine::Platform
         // Presses a menu key for this frame from the program (automated tests).
         void Press(MenuKey key);
 
+        // The player asks to pause: Esc, Start, or a Back from the program (tests, the on-screen
+        // controls). Not the gamepad's other Back: B goes back in the menus but is a binding in play.
+        bool PausePressed() const { return _pressed.contains(Key::Escape) || _backCalled; }
+
         // Presses a game key for this frame from the program (automated tests).
         void Press(Key key);
 
@@ -256,6 +260,8 @@ namespace Mdk::Engine::Platform
         Dictionary<SDL_Scancode, Key> _heldKeys;
         Dictionary<MouseButton, Key> _heldButtons;
         std::unordered_set<MenuKey> _menuPressed;
+        // The program pressed the menus' Back this frame (PausePressed).
+        bool _backCalled = false;
         // The menu keys held (the sliders step again while one is held).
         std::unordered_set<MenuKey> _menuDown;
         std::unordered_set<RawKey> _rawPressed;

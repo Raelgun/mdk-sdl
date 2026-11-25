@@ -450,7 +450,7 @@ namespace Mdk::Game
             return paused == Event::None ? _next : paused;
         }
 
-        if (input.WasPressed(MenuKey::Back) && (_scripts->Strike == nullptr || !_scripts->Strike->Active))
+        if (input.PausePressed() && (_scripts->Strike == nullptr || !_scripts->Strike->Active))
         {
             _pause->Show();
             _ui.Window().CaptureMouse(Capture::Off);
