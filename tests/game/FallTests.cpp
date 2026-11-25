@@ -72,9 +72,10 @@ TEST_CASE("FallTests.DifficultyAsGodot")
         int RadarGap;
     };
     const Row rows[] = {
-        {0, Difficulty::Normal, 117.65f, 2, 6.5f, 32, 63},
-        {4, Difficulty::Easy, 164.71f, 2, 3.5f, 28, 51},
-        {4, Difficulty::Hard, 274.51f, 4, 1.5f, 12, 27},
+        // Personal tweak: spreads 2 tighter than the original's (FallSim::SpreadBase), not below 0.
+        {0, Difficulty::Normal, 117.65f, 2, 4.5f, 32, 63},
+        {4, Difficulty::Easy, 164.71f, 2, 1.5f, 28, 51},
+        {4, Difficulty::Hard, 274.51f, 4, 0.f, 12, 27},
     };
 
     for (auto& row : rows)

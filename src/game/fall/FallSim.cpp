@@ -22,7 +22,7 @@ namespace Mdk::Game::Fall
         auto d = static_cast<int>(_setup.Difficulty);
         BeamSpeed = SteerMax * (1.f + BeamFactor[d] * i);
         MissilesPerDetection = MissilesBase + i / MissileDivisor[d];
-        Spread = SpreadBase[d] - i;
+        Spread = MathF::Max(SpreadBase[d] - i, 0.f);
         MissileGap = MissileGapBase - MissileGapStep[d] * i;
         RadarGap = RadarGapBase - RadarGapStep[d] * i;
         _pickupNames = _setup.Pickups;

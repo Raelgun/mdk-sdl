@@ -216,8 +216,11 @@ namespace Mdk::Game::Fall
         // Missiles per detection: 2 + i / divisor.
         static constexpr std::array<int, 3> MissileDivisor = { 5, 3, 2 };
         static constexpr int MissilesBase = 2;
-        // Missile aim spread: base - i.
-        static constexpr std::array<float, 3> SpreadBase = { 7.5f, 6.5f, 5.5f };
+        // Missile aim spread: base - i, not below 0. Personal tweak: 2 tighter than the original's 7.5,
+        // 6.5, 5.5. The original reseeds rand() with 12345 each game, so a fall replays the same offsets
+        // every time (Level 1 on Normal: only the 5th missile misses a still Kurt); fresh random offsets
+        // missed about half the time, and the falls were far easier than remembered.
+        static constexpr std::array<float, 3> SpreadBase = { 5.5f, 4.5f, 3.5f };
         // Ticks between missiles: 32 - step × i (+ 0-31).
         static constexpr std::array<int, 3> MissileGapStep = { 1, 3, 5 };
         static constexpr int MissileGapBase = 32;
