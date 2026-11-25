@@ -404,6 +404,37 @@ DATA_TEST_CASE("SniperTests.WheelZoomsInsteadOfPickingAmmo")
     CHECK(zoom != kurt->Scope->Zoom);
 }
 
+DATA_TEST_CASE("SniperTests.AmmoKeysPickTheirRoundsWhenThereAreAny")
+{
+    // Personal tweak: a round type's key selects it at once, if Kurt has rounds of it.
+    Rig kurt = StandingKurt();
+    int health = Inventory::MaxHealth;
+    kurt->Inventory->Collect("SW_HGREN", health);
+    Input input;
+    input.Hold(Key::Sniper, Input::State::Down);
+    kurt->Update(input, Step);
+    CHECK(kurt->Sniping);
+    input.Hold(Key::Sniper, Input::State::Up);
+
+    auto tap = [&](Key key)
+    {
+        input.Hold(key, Input::State::Down);
+        kurt->Update(input, Step);
+        input.Hold(key, Input::State::Up);
+        kurt->Update(input, Step);
+    };
+
+    tap(Key::Ammo1);
+    CHECK(kurt->Inventory->SelectedAmmo == Scope::Bullets);
+
+    tap(Key::Ammo4);
+    CHECK(kurt->Inventory->SelectedAmmo == 3);
+
+    // No sniper grenades: the key does nothing.
+    tap(Key::Ammo3);
+    CHECK(kurt->Inventory->SelectedAmmo == 3);
+}
+
 DATA_TEST_CASE("SniperTests.ReboundWheelDoesntZoomRightAfterTheSniperKey")
 {
     Rig kurt = StandingKurt();

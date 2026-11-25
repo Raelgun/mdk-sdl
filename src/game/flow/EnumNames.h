@@ -8,11 +8,12 @@
 
 namespace Mdk::Game::Flow::Names
 {
-    inline constexpr std::array<std::string_view, 31> Key{
+    inline constexpr std::array<std::string_view, 37> Key{
         "Forward", "Back", "StrafeLeft", "StrafeRight", "TurnLeft", "TurnRight", "Jump", "Turbo", "Fire",
         "UseItem", "ItemNext", "ItemPrevious", "Item1", "Item2", "Item3", "Item4", "Item5",
         "Up", "Down", "Escape", "Screenshot", "Fly", "Sniper", "ZoomIn", "ZoomOut",
-        "RollLeft", "RollRight", "Teleport", "QuickSave", "QuickLoad", "AlwaysRun"};
+        "RollLeft", "RollRight", "Teleport", "QuickSave", "QuickLoad", "AlwaysRun",
+        "Ammo1", "Ammo2", "Ammo3", "Ammo4", "Ammo5", "Ammo6"};
     inline constexpr std::array<std::string_view, 10> MenuKey{
         "Up", "Down", "Left", "Right", "Accept", "Back", "Backspace", "Delete", "Home", "End"};
     inline constexpr std::array<std::string_view, 9> TouchPart{

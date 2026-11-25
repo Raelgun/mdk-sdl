@@ -33,6 +33,10 @@ namespace Mdk::Engine::Platform
         QuickSave, QuickLoad,
         // Turbo on until pressed again; on Caps Lock, while it is locked (the original's).
         AlwaysRun,
+        // Personal tweak: in the scope, each sniper round type at once (normal bullets, homing,
+        // grenade, homing grenade, mortar, Bones' air strike), as Next item would cycle to it. Fixed
+        // on 1-6, not on the controls screen, like the item slots' keys.
+        Ammo1, Ammo2, Ammo3, Ammo4, Ammo5, Ammo6,
     };
 
     // Keys of the menus and prompts: fixed, whatever the game's bindings.
@@ -221,7 +225,10 @@ namespace Mdk::Engine::Platform
 
         // The actions only the scope uses: its bindings are a layer of their own, so a key can zoom
         // while sniping and do something else (walk) otherwise.
-        static bool IsScopeAction(Key key) { return key == Key::ZoomIn || key == Key::ZoomOut; }
+        static bool IsScopeAction(Key key)
+        {
+            return key == Key::ZoomIn || key == Key::ZoomOut || (key >= Key::Ammo1 && key <= Key::Ammo6);
+        }
 
         // The action of a key: the scope's binding first while sniping, else the other one first.
         bool TryResolve(SDL_Scancode scancode, Key& key) const;
@@ -247,7 +254,7 @@ namespace Mdk::Engine::Platform
         // The bindings: the defaults, changed by Bind.
         Dictionary<SDL_Scancode, Key> _keys;
         Dictionary<MouseButton, Key> _buttonKeys;
-        // The scope's bindings (DefaultScopeKeys): zoom.
+        // The scope's bindings (DefaultScopeKeys): its zoom, and its rounds.
         Dictionary<SDL_Scancode, Key> _scopeKeys;
         Dictionary<MouseButton, Key> _scopeButtons;
         // Scope keys that are still the built-in ones: binding the key to another action replaces

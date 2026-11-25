@@ -51,7 +51,7 @@ namespace Mdk::Engine::Platform
             {SDL_SCANCODE_F9, Key::QuickLoad},
         };
 
-        // The scope's own bindings (its zoom): they apply while Scoped, and anywhere else a key has
+        // The scope's own bindings (its zoom, and its rounds): they apply while Scoped, and anywhere else a key has
         // no binding of its own. A key can be bound to a scope action and to another one: the
         // scope's wins while sniping, the other one wins otherwise.
         const Dictionary<SDL_Scancode, Key> DefaultScopeKeys{
@@ -59,6 +59,13 @@ namespace Mdk::Engine::Platform
             {SDL_SCANCODE_EQUALS, Key::ZoomIn},
             {SDL_SCANCODE_PAGEDOWN, Key::ZoomOut},
             {SDL_SCANCODE_MINUS, Key::ZoomOut},
+            // Personal tweak: 1-6 pick the sniper rounds in the scope (on foot 1-5 still pick item slots).
+            {SDL_SCANCODE_1, Key::Ammo1},
+            {SDL_SCANCODE_2, Key::Ammo2},
+            {SDL_SCANCODE_3, Key::Ammo3},
+            {SDL_SCANCODE_4, Key::Ammo4},
+            {SDL_SCANCODE_5, Key::Ammo5},
+            {SDL_SCANCODE_6, Key::Ammo6},
         };
 
         // The flying camera's keys: fixed, whatever the bindings (E also uses items).

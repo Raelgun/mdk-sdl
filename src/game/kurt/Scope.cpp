@@ -145,8 +145,12 @@ namespace Mdk::Game::Kurt
     // (0x46c900); the clip reloads.
     void Scope::SelectAmmo(Inventory& inventory, int step)
     {
-        int type = inventory.NextAmmo(step);
-        if (type == inventory.SelectedAmmo)
+        SelectType(inventory, inventory.NextAmmo(step));
+    }
+
+    void Scope::SelectType(Inventory& inventory, int type)
+    {
+        if (type == inventory.SelectedAmmo || (type != Bullets && inventory.Ammo()[type - 1] <= 0))
         {
             return;
         }

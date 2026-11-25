@@ -78,6 +78,10 @@ namespace Mdk::Game::Kurt
         // The next (step 1) or previous (-1) ammo type with rounds (0x46c900); the clip reloads.
         void SelectAmmo(Inventory& inventory, int step);
 
+        // Personal tweak: a round type at once (0 normal bullets, 1-5), if Kurt has rounds of it; the
+        // clip reloads.
+        void SelectType(Inventory& inventory, int type);
+
         // The eye for Kurt's feet and facing.
         Vector3 Eye(Vector3 feet, Vector3 facing) const { return Eye(feet, facing, Pitch); }
 

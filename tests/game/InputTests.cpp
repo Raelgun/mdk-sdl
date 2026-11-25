@@ -356,3 +356,20 @@ TEST_CASE("InputTests.TheProgramsBackPauses")
     CHECK_FALSE(input.PausePressed());
 }
 
+TEST_CASE("InputTests.NumberKeysPickRoundsInTheScopeAndItemsOnFoot")
+{
+    // Personal tweak: 1-6 are the scope's round keys; on foot 1-5 still pick item slots.
+    auto input = NewInput();
+    input.SetKey(SDL_SCANCODE_3, Input::State::Down, Repeat::No);
+    CHECK(input.IsDown(Key::Item3));
+    CHECK_FALSE(input.IsDown(Key::Ammo3));
+    input.SetKey(SDL_SCANCODE_3, Input::State::Up, Repeat::No);
+
+    input.Scoped = true;
+    input.SetKey(SDL_SCANCODE_3, Input::State::Down, Repeat::No);
+    CHECK(input.IsDown(Key::Ammo3));
+    CHECK_FALSE(input.IsDown(Key::Item3));
+    input.SetKey(SDL_SCANCODE_6, Input::State::Down, Repeat::No);
+    CHECK(input.IsDown(Key::Ammo6));
+    CHECK(input.Describe(Key::Ammo6) == "6");
+}

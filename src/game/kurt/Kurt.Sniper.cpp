@@ -1,5 +1,7 @@
 #include "game/kurt/Kurt.h"
 
+#include <array>
+
 #include "game/kurt/Scope.h"
 
 // Sniper mode (kurt.gd _enter_sniper, leave_sniper, _update_sniper; godot-mdk docs/gameplay.md
@@ -156,6 +158,16 @@ namespace Mdk::Game::Kurt
         if (Pressed(input, Key::ItemPrevious))
         {
             Scope->SelectAmmo(*Inventory, -1);
+        }
+
+        // Personal tweak: each round type has a key of its own (1-6 by default).
+        static constexpr std::array<Key, 6> AmmoKeys{Key::Ammo1, Key::Ammo2, Key::Ammo3, Key::Ammo4, Key::Ammo5, Key::Ammo6};
+        for (size_t type = 0; type < AmmoKeys.size(); type++)
+        {
+            if (Pressed(input, AmmoKeys[type]))
+            {
+                Scope->SelectType(*Inventory, static_cast<int>(type));
+            }
         }
     }
 
