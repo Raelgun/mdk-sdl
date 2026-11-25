@@ -22,7 +22,7 @@ namespace Mdk::Engine::Platform
     // stick walks, the right one looks.
     //   LT sniper   LB item ◄            RB item ►   RT fire
     //   d-pad: ▲ zoom in, ▼ zoom out, ◄ ► items      Y item ►
-    //   left stick: walk, L3 always run          X use   B turbo
+    //   left stick: walk (scope: ▲ ▼ zoom), L3 always run   X use   B turbo
     //   Start: pause                                 A jump
     // In the menus: the d-pad or the left stick, A accepts, B and Start go back.
     struct GamepadMap
@@ -41,8 +41,12 @@ namespace Mdk::Engine::Platform
         // The menu key a button presses, or none.
         static std::optional<MenuKey> Menu(PadButton button);
 
-        // The left stick holds `key` (walking; its y is down, SDL's).
-        static bool Walks(Vector2 stick, Key key);
+        // The left stick holds `key` (walking; its y is down, SDL's). Personal tweak: while scoped its
+        // up and down zoom instead (Zooms), as the keys can: the right stick aims.
+        static bool Walks(Vector2 stick, Key key, bool scoped = false);
+
+        // Personal tweak: the left stick holds a zoom `key` while scoped.
+        static bool Zooms(Vector2 stick, Key key, bool scoped);
 
         // The left stick holds the menus' `key`.
         static bool Steers(Vector2 stick, MenuKey key);

@@ -83,14 +83,24 @@ namespace Mdk::Engine::Platform
         }
     }
 
-    bool GamepadMap::Walks(Vector2 stick, Key key)
+    bool GamepadMap::Walks(Vector2 stick, Key key, bool scoped)
     {
         switch (key)
         {
-            case Key::Forward: return stick.Y < -Push;
-            case Key::Back: return stick.Y > Push;
+            case Key::Forward: return !scoped && stick.Y < -Push;
+            case Key::Back: return !scoped && stick.Y > Push;
             case Key::StrafeLeft: return stick.X < -Push;
             case Key::StrafeRight: return stick.X > Push;
+            default: return false;
+        }
+    }
+
+    bool GamepadMap::Zooms(Vector2 stick, Key key, bool scoped)
+    {
+        switch (key)
+        {
+            case Key::ZoomIn: return scoped && stick.Y < -Push;
+            case Key::ZoomOut: return scoped && stick.Y > Push;
             default: return false;
         }
     }

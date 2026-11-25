@@ -126,3 +126,20 @@ TEST_CASE("GamepadMapTests.ButtonNamesRoundTrip")
 
     CHECK(!GamepadMap::Parse("W").has_value());
 }
+
+TEST_CASE("GamepadMapTests.TheLeftStickZoomsInTheScope")
+{
+    // Personal tweak: in the scope up and down zoom instead of walking; the sides still strafe.
+    Vector2 up(0.f, -0.9f);
+    Vector2 downRight(0.8f, 0.8f);
+    CHECK_FALSE(GamepadMap::Walks(up, Key::Forward, true));
+    CHECK(GamepadMap::Zooms(up, Key::ZoomIn, true));
+    CHECK_FALSE(GamepadMap::Zooms(up, Key::ZoomOut, true));
+    CHECK_FALSE(GamepadMap::Walks(downRight, Key::Back, true));
+    CHECK(GamepadMap::Walks(downRight, Key::StrafeRight, true));
+    CHECK(GamepadMap::Zooms(downRight, Key::ZoomOut, true));
+
+    // On foot it doesn't zoom, and a slight push does nothing.
+    CHECK_FALSE(GamepadMap::Zooms(up, Key::ZoomIn, false));
+    CHECK_FALSE(GamepadMap::Zooms(Vector2(0.f, -0.2f), Key::ZoomIn, true));
+}

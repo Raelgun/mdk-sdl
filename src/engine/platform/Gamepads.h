@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <SDL3/SDL.h>
 
@@ -41,6 +42,7 @@ namespace Mdk::Engine::Platform
 
         static constexpr std::array<Key, 4> WalkKeys{Key::Forward, Key::Back, Key::StrafeLeft, Key::StrafeRight};
         static constexpr std::array<MenuKey, 4> SteerKeys{MenuKey::Up, MenuKey::Down, MenuKey::Left, MenuKey::Right};
+        static constexpr std::array<Key, 2> ZoomKeys{Key::ZoomIn, Key::ZoomOut};
 
         void Open(SDL_JoystickID id);
 
@@ -52,6 +54,8 @@ namespace Mdk::Engine::Platform
         static std::optional<PadButton> Button(SDL_GamepadButton button);
 
         std::unordered_map<SDL_JoystickID, SDL_Gamepad*> _open;
+        // The zoom keys the left stick holds.
+        std::unordered_set<Key> _stickZooms;
         Vector2 _left;
         Vector2 _right;
         std::uint64_t _lastTicks = 0;

@@ -42,7 +42,29 @@ namespace Mdk::Engine::Platform
 
         for (auto key : WalkKeys)
         {
-            input.SetPad(key, GamepadMap::Walks(_left, key) ? Input::State::Down : Input::State::Up);
+            input.SetPad(key, GamepadMap::Walks(_left, key, input.Scoped) ? Input::State::Down : Input::State::Up);
+        }
+
+        // Personal tweak: in the scope the stick zooms. Only its own changes count: the d-pad's zoom
+        // buttons hold the same keys.
+        for (auto key : ZoomKeys)
+        {
+            bool zooms = GamepadMap::Zooms(_left, key, input.Scoped);
+            if (zooms == _stickZooms.contains(key))
+            {
+                continue;
+            }
+
+            if (zooms)
+            {
+                _stickZooms.insert(key);
+            }
+            else
+            {
+                _stickZooms.erase(key);
+            }
+
+            input.SetPad(key, zooms ? Input::State::Down : Input::State::Up);
         }
 
         for (auto key : SteerKeys)
@@ -83,6 +105,13 @@ namespace Mdk::Engine::Platform
         {
             input.SetPadButton(static_cast<PadButton>(i), Input::State::Up);
         }
+
+        for (auto key : _stickZooms)
+        {
+            input.SetPad(key, Input::State::Up);
+        }
+
+        _stickZooms.clear();
     }
 
     void Gamepads::Axis(SDL_GamepadAxis axis, float value, Input& input)
