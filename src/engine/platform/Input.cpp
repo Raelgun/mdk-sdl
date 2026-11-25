@@ -187,11 +187,10 @@ namespace Mdk::Engine::Platform
         ResetPadBindings();
     }
 
-    bool Input::IsDown(Key key) const
+    bool Input::Held(Key key) const
     {
         return _down.contains(key) || _buttons.contains(key) || _fly.contains(key) || _wheel.contains(key) || _held.contains(key)
-               || _touched.contains(key) || _pad.contains(key)
-               || (key == Key::Turbo && (_alwaysRun || CapsRuns()));
+               || _touched.contains(key) || _pad.contains(key);
     }
 
     bool Input::CapsRuns() const

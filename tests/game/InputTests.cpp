@@ -328,6 +328,29 @@ TEST_CASE("InputTests.AnotherAlwaysRunKeyToggles")
     CHECK(input.IsDown(Key::Turbo));
 }
 
+TEST_CASE("InputTests.HoldingRunWalksWhileAlwaysRunIsOn")
+{
+    // Personal tweak: "always run" inverts Run, like the original's SetTurbo.
+    auto input = NewInput();
+    CHECK_FALSE(input.IsDown(Key::Turbo));
+    input.ToggleRun();
+    CHECK(input.IsDown(Key::Turbo));
+    input.Hold(Key::Turbo, Input::State::Down);
+    CHECK_FALSE(input.IsDown(Key::Turbo));
+    input.ToggleRun();
+    CHECK(input.IsDown(Key::Turbo));
+}
+
+TEST_CASE("InputTests.HoldingRunWalksWhileCapsLockIsOn")
+{
+    auto input = NewInput();
+    input.LockCaps(Input::Lock::On);
+    CHECK(input.IsDown(Key::Turbo));
+    input.Hold(Key::Turbo, Input::State::Down);
+    CHECK_FALSE(input.IsDown(Key::Turbo));
+    CHECK(GamepadMap::Game(PadButton::LeftStick) == Key::AlwaysRun);
+}
+
 TEST_CASE("InputTests.OnlyStartPausesFromTheGamepad")
 {
     // B goes back in the menus; in play it is only its binding (Run), or nothing.

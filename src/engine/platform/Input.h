@@ -109,7 +109,9 @@ namespace Mdk::Engine::Platform
         // The digit (0-9) pressed this frame, or NoDigit.
         int Digit() const { return _digit; }
 
-        bool IsDown(Key key) const;
+        // Personal tweak: while "always run" is on, Turbo counts as held and holding it walks (it
+        // inverts, like the original's SetTurbo).
+        bool IsDown(Key key) const { return key == Key::Turbo ? Held(key) != RunsAlways() : Held(key); }
 
         // Turbo stays on, or no longer ("always run" pressed in play).
         void ToggleRun() { _alwaysRun = !_alwaysRun; }
@@ -219,6 +221,11 @@ namespace Mdk::Engine::Platform
         static constexpr float LookDegrees = 0.15f;
 
         static constexpr const char* ButtonPrefix = "Mouse ";
+
+        bool Held(Key key) const;
+
+        // "Always run" is on: toggled, or Caps Lock's and locked.
+        bool RunsAlways() const { return _alwaysRun || CapsRuns(); }
 
         // "Always run" is Caps Lock's and the lock is on.
         bool CapsRuns() const;
