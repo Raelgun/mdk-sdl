@@ -80,8 +80,9 @@ namespace Mdk::Game::Kurt
         // The mouse's look stops at this pitch (the original's keys: -60° to 90°, back to 0 once
         // let go). Further down Kurt's sprite lies flat under the camera and floors ahead hide it;
         // further up the camera sinks to his feet, through the floor on a slope.
-        static constexpr float LookUpLimit = -30.f;
-        static constexpr float LookDownLimit = 60.f;
+        // Personal tweak: the original's range (-60° to 90°) instead of -30° to 60°, as before 1.2.3.
+        static constexpr float LookUpLimit = -60.f;
+        static constexpr float LookDownLimit = 90.f;
         // The view's pitch stays short of straight up or down: past it the view turns over.
         static constexpr float ViewPitchLimit = 89.f;
         static constexpr float AirPitchRate = 0.667f * Kurt::Ticks;
