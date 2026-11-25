@@ -228,7 +228,9 @@ if(APP_SRCS AND TARGET mdk_game AND NOT ANDROID)
   target_compile_options(mdk PRIVATE ${MDK_FLAGS} ${MDK_WARNINGS})
   target_link_libraries(mdk PRIVATE mdk_game)
   # Not "mdk": the original game's MDK.EXE may sit in the same folder.
-  set_target_properties(mdk PROPERTIES OUTPUT_NAME mdk-sdl)
+  # Personal tweak: a windowed app, so Windows opens no console window with the game (its log still
+  # reaches redirected output; errors that stop it show in a box, ErrorBox).
+  set_target_properties(mdk PROPERTIES OUTPUT_NAME mdk-sdl WIN32_EXECUTABLE ON)
   mdk_runtime(mdk)
 endif()
 

@@ -4,6 +4,8 @@
 #include <exception>
 #include <format>
 
+#include "engine/platform/ErrorBox.h"
+
 namespace Mdk::Engine::Diagnostics
 {
     void LogWriter::Write(std::string_view value)
@@ -68,7 +70,8 @@ namespace Mdk::Engine::Diagnostics
                 }
             }
 
-            Console::Error().WriteLine(std::format("Unhandled exception: {}", what));
+            // Personal tweak: in a box too, as no console shows it.
+            Platform::ErrorBox::Show(std::format("Unhandled exception: {}", what));
             std::abort();
         });
     }

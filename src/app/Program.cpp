@@ -85,6 +85,7 @@
 #include "core/Dictionary.h"
 #include "core/DotNet.h"
 #include "core/EnumNames.h"
+#include "engine/platform/ErrorBox.h"
 #include "formats/BetaDemo.h"
 #include "formats/MdkData.h"
 #include "game/flow/CommandLine.h"
@@ -95,6 +96,7 @@
 using namespace Mdk;
 using namespace Mdk::Game;
 using namespace Mdk::Game::Flow;
+using Mdk::Engine::Platform::ErrorBox;
 
 namespace
 {
@@ -132,9 +134,11 @@ Usage: mdk-sdl [options]
     }
 }
 
-// SDL's main isn't used (SDL_MAIN_HANDLED): as the C# program, a plain console entry point.
+// SDL's main isn't used (SDL_MAIN_HANDLED): as the C# program, a plain entry point. Personal tweak:
+// linked as a windowed app (CMakeLists.txt), so Windows opens no console with it.
 int main(int argc, char** argv)
 {
+    ErrorBox::WatchFaults();
     std::vector<std::string> args(argv + 1, argv + argc);
     auto options = CommandLine::Parse(args);
 
@@ -161,7 +165,7 @@ int main(int argc, char** argv)
     auto data = Formats::MdkData::Find();
     if (data == nullptr)
     {
-        Console::Error().WriteLine("MDK data not found: install MDK (GOG/Steam), put this folder in it, set MDK_DATA_DIR, or name it as mdk in mdk_paths.cfg next to the program.");
+        ErrorBox::Show("MDK data not found: install MDK (GOG/Steam), put this folder in it, set MDK_DATA_DIR, or name it as mdk in mdk_paths.cfg next to the program.");
         return 1;
     }
 
@@ -190,7 +194,7 @@ int main(int argc, char** argv)
                 names.push_back(std::to_string(s));
             }
 
-            Console::Error().WriteLine(std::format("--hd-scale: {}", Str::Join(" or ", names)));
+            ErrorBox::Show(std::format("--hd-scale: {}", Str::Join(" or ", names)));
             return 1;
         }
 
@@ -210,7 +214,7 @@ int main(int argc, char** argv)
 
     if (Formats::BetaDemo::IsBeta(gameOptions->Level.Level) && Formats::BetaDemo::Find(data) == nullptr)
     {
-        Console::Error().WriteLine("The 1996 beta demo not found: set MDK_BETA_DIR, or name it as beta in mdk_paths.cfg next to the program.");
+        ErrorBox::Show("The 1996 beta demo not found: set MDK_BETA_DIR, or name it as beta in mdk_paths.cfg next to the program.");
         return 1;
     }
 

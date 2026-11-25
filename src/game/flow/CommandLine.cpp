@@ -9,6 +9,7 @@
 #include "core/EnumNames.h"
 #include "core/Numerics.h"
 #include "engine/platform/Display.h"
+#include "engine/platform/ErrorBox.h"
 #include "engine/render/Renderer.h"
 #include "game/FrameDump.h"
 #include "game/flow/EnumNames.h"
@@ -108,7 +109,7 @@ namespace Mdk::Game::Flow
             Stereo parsedStereo{};
             if (!Engine::Render::StereoModes::TryParse(*stereoText, parsedStereo))
             {
-                Console::Error().WriteLine("--stereo: off, sbs, sbsfull, crossview, int, intr, tab, tabr or vr");
+                Engine::Platform::ErrorBox::Show("--stereo: off, sbs, sbsfull, crossview, int, intr, tab, tabr or vr");
                 return std::nullopt;
             }
 
