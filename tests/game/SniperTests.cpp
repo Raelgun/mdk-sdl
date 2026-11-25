@@ -218,8 +218,11 @@ TEST_CASE("SniperTests.LookIsSlowerZoomedInAndPitchIsLimited")
     CHECK_PRECISION(turnWide * Scope::ZoomMin, turnNarrow, 3);
     CHECK(wide.Pitch > 0.f);
 
+    // Personal tweak: as far as the follow camera, 89° down and 60° up.
     wide.Look(0.f, 0.f, Vector2(0.f, 1000.f), Scope::Turbo::Off, Tick);
-    CHECK(Scope::PitchLimit == wide.Pitch);
+    CHECK(Scope::PitchDown == wide.Pitch);
+    wide.Look(0.f, 0.f, Vector2(0.f, -1000.f), Scope::Turbo::Off, Tick);
+    CHECK(-Scope::PitchUp == wide.Pitch);
 }
 
 TEST_CASE("SniperTests.ClipLoadsInAQuarterSecondPerRoundAndFiresAQuarterSecondApart")

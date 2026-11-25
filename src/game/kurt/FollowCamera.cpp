@@ -44,6 +44,7 @@ namespace Mdk::Game::Kurt
         float autoPitch = _arenaPitch + _airPitch - ClimbPitch * _climb + kurt.CameraTilt;
         _lookOffset = ClampLook(_lookOffset, autoPitch);
         float pitch = ViewPitch(autoPitch + _lookOffset);
+        kurt.ViewPitch = RadiansToDegrees(pitch);
         kurt.Look = _lookOffset;
         kurt.LookShare = LookShare(_lookOffset, autoPitch);
         Vector3 facing = kurt.Facing();
@@ -114,6 +115,7 @@ namespace Mdk::Game::Kurt
         const Aim& from = *_previousAim;
         float autoPitch = FrameBlend::Lerp(from.Pitch, _aim.Pitch, alpha);
         float pitch = ViewPitch(autoPitch + _lookOffset);
+        kurt.ViewPitch = RadiansToDegrees(pitch);
         kurt.Look = _lookOffset;
         kurt.LookShare = LookShare(_lookOffset, autoPitch);
         Position = Point(feet, facing, pitch, FrameBlend::Lerp(from.Pivot, _aim.Pivot, alpha));

@@ -24,7 +24,7 @@ namespace Mdk::Game::Kurt
         _lookSpeed.X = Accelerate(_lookSpeed.X, turn, turbo, delta);
         _lookSpeed.Y = Accelerate(_lookSpeed.Y, tilt, turbo, delta);
         float scale = Zoom * LookScale * delta;
-        Pitch = Math::Clamp(Pitch + _lookSpeed.Y * scale + mouse.Y * Zoom, -PitchLimit, PitchLimit);
+        Pitch = Math::Clamp(Pitch + _lookSpeed.Y * scale + mouse.Y * Zoom, -PitchUp, PitchDown);
         return -(_lookSpeed.X * scale + mouse.X * Zoom);
     }
 

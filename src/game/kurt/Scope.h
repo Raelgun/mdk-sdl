@@ -33,7 +33,10 @@ namespace Mdk::Game::Kurt
 
         // Zoom (0x57391c, the inverse of the magnification): 1 on entering, down to 0.25 (4x).
         static constexpr float ZoomMin = 0.25f;
-        static constexpr float PitchLimit = 50.f;
+        // Personal tweak: the scope looks as far up and down as the follow camera (60° up, 89° down),
+        // not the original's 50° either way: a target above or below stayed out of reach.
+        static constexpr float PitchUp = 60.f;
+        static constexpr float PitchDown = 89.f;
         static constexpr int ClipSize = 3;
         // Normal bullets: as many as wanted.
         static constexpr int Bullets = 0;

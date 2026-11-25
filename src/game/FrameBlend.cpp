@@ -62,7 +62,8 @@ namespace Mdk::Game
             return { scope.Zoom, scope.Pitch, scope.ClipTime };
         }
 
-        auto pitch = Math::Clamp(scope.Pitch + Lerp(from.Pitch, to.Pitch, step) - to.Pitch, -Scope::PitchLimit, Scope::PitchLimit);
+        // Personal tweak: the scope's full range (Scope::PitchUp, PitchDown), not the original's 50°.
+        auto pitch = Math::Clamp(scope.Pitch + Lerp(from.Pitch, to.Pitch, step) - to.Pitch, -Scope::PitchUp, Scope::PitchDown);
         auto clip = to.Clip > from.Clip ? scope.ClipTime : Lerp(from.Clip, to.Clip, step);
         return { Lerp(from.Zoom, to.Zoom, step), pitch, clip };
     }

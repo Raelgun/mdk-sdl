@@ -328,6 +328,10 @@ namespace Mdk::Game::Kurt
         // The line of sight in sniper mode.
         Vector3 SniperForward() const;
 
+        // Personal tweak: the follow camera's pitch as last drawn (degrees, positive looks down),
+        // where the scope starts.
+        float ViewPitch = 0;
+
         // Enters sniper mode (damp_move 0x46883c): only standing on a floor, not knocked down,
         // sliding or throwing. Kurt stops firing and shows SNIPERON (state 803).
         void EnterSniper();

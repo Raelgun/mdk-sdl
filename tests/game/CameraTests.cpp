@@ -15,6 +15,7 @@
 #include "game/collision/ArenaSpace.h"
 #include "game/kurt/FollowCamera.h"
 #include "game/kurt/Kurt.h"
+#include "game/kurt/Scope.h"
 
 using namespace Mdk;
 using namespace Mdk::Engine::Audio;
@@ -150,5 +151,22 @@ TEST_CASE("CameraTests.LookingFullyUpOrDownStopsAtTheLimit")
         CAPTURE(mouseDown);
         // Falling or climbing tilts the view too: the mouse's look stops at the same pitch.
         CHECK_PRECISION(limit, CameraAfter(risePerTick, 3.f, mouseDown).Pitch, 0);
+    }
+}
+
+TEST_CASE("CameraTests.TheScopeStartsWhereTheCameraLooked")
+{
+    for (float mouseDown : {-2.f, 3.f, FullLook, -FullLook})
+    {
+        CAPTURE(mouseDown);
+        // Personal tweak: entering the scope keeps the camera's pitch, not level; the scope reaches as
+        // far as the camera, so fully up or down too.
+        auto after = CameraAfter(0.f, 0.5f, mouseDown);
+        auto& kurt = *after.Kurt;
+        after.Camera->Blend(kurt, kurt.Feet, kurt.Yaw, 1.f);
+        kurt.EnterSniper();
+        CHECK(kurt.Sniping);
+        CHECK_PRECISION(after.Pitch, kurt.Scope->Pitch, 1);
+        CHECK(kurt.Scope->Pitch != 0.f);
     }
 }

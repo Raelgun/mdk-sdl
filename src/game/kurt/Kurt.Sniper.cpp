@@ -39,6 +39,9 @@ namespace Mdk::Game::Kurt
         StrafeSpeed = 0.f;
         TurnRate = 0.f;
         Scope->Reset();
+        // Personal tweak: the scope looks where the camera did, not level: looking up or down at a
+        // target and entering the scope lost it.
+        Scope->Pitch = Math::Clamp(ViewPitch, -ScopeType::PitchUp, ScopeType::PitchDown);
         SetState(State::Still);
         _mixer.Play("SNIPERON");
         _breathVoice = _mixer.PlayLooped("BREATH");
