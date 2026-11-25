@@ -2,11 +2,11 @@
 # LEVEL8 keeps the system colours at palette 0-63 (0x41ba68 copies only the DTI's 64-255): its
 # DTI's magenta and purple 10-12 never show. The grenade's inventory icon uses them; no pixel of
 # either look may be magenta (R > 200, B > 200, G < 80).
-# Run from the project folder after `dotnet build`: sh tests/palette_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/palette_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 DIR=${TMPDIR:-/tmp}
 FAILED=0
 

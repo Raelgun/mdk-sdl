@@ -3,12 +3,12 @@
 # cone) and holds fire: it's hit (and often dies); standing without firing, the grunts' shots hurt him; a grenade
 # he throws flies, lands and blows up. The Godot port, from the same spot (--level=3
 # --at=0,120,150,90 --fire --profile=10): XG_1005 dead, Kurt in K_SHOT with 94 health.
-# Run from the project folder after `dotnet build`: sh tests/combat_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/combat_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_combat.bmp
 SPOT=--at=0,120,150,90
 FAILED=0

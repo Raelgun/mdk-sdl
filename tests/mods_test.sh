@@ -4,10 +4,10 @@
 # the grunt's model as exported) changes the enhanced look, never the original; the console lists
 # it and what it replaced; switched off (settings or --mod) it changes nothing; zipped it's the
 # same (a folder of its name wins).
-# Run from the project folder after `dotnet build`: sh tests/mods_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/mods_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}/mdk_mods
 EXPORT=$OUT_DIR/export
 PLAIN=$OUT_DIR/plain

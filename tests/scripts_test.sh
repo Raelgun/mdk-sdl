@@ -1,12 +1,12 @@
 #!/bin/sh
 # Level scripts: objects spawn, animate, move and doors open, close to the Godot port's --profile
 # output (references below, taken from godot-mdk at the same game time, about 3 ticks apart).
-# Run from the project folder after `dotnet build`: sh tests/scripts_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/scripts_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_scripts.bmp
 FAILED=0
 

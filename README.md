@@ -1,19 +1,21 @@
-# MDK in C# and SDL3
+# MDK in C++ and SDL3
 
-![Status: 1.0](https://img.shields.io/badge/status-1.0-brightgreen)
-![Progress: about 99%](https://img.shields.io/badge/progress-~99%25-brightgreen)
-[![Release](https://img.shields.io/github/v/release/nemo22/mdk-sdl?include_prereleases)](https://github.com/nemo22/mdk-sdl/releases)
-![.NET 10](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)
+![Version: 2.0.0](https://img.shields.io/badge/version-2.0.0-brightgreen)
+[![Release](https://img.shields.io/github/v/release/nautilusbits/mdk-sdl?include_prereleases)](https://github.com/nautilusbits/mdk-sdl/releases)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599c?logo=cplusplus&logoColor=white)
 ![SDL3](https://img.shields.io/badge/SDL-3-blue)
 
 ![Level 3 in the enhanced look with the HD textures mod](docs/media/gameplay.gif)
 
 A port of [MDK](https://en.wikipedia.org/wiki/MDK_(video_game)) (Shiny Entertainment, 1997) to
-C# on [SDL3](https://libsdl.org/). It's the successor of the Godot port
-[mdk-godot](https://github.com/nemo22/mdk-godot) and reuses its reverse engineering of the
+C++20 on [SDL3](https://libsdl.org/). It's the successor of the Godot port
+[mdk-godot](https://github.com/nautilusbits/mdk-godot) and reuses its reverse engineering of the
 original game's data files and executable (`MDKD3D.EXE`). Instead of Godot's renderer and physics
 it renders and collides like the original: Kurt moves through the arenas' BSP trees with the
 original's box sweeps.
+
+Version 2.0.0 is a rewrite of the C# 1.x in C++, file by file, same behaviour: no garbage
+collector, a smaller program, faster loading.
 
 > [!IMPORTANT]
 > **You need the original game to play.** This port contains no data from MDK: no levels,
@@ -46,14 +48,13 @@ original's box sweeps.
   [Steam Deck](#steam-deck)).
 - Quick save and load (F2, F9), a developer console and overlay, cheats.
 
-[Downloads](https://github.com/nemo22/mdk-sdl/releases): `mdk-win-x64.zip`, `mdk-linux-x64.tar.gz`,
-`mdk-linux-arm64.tar.gz` (Raspberry Pi 5, ARM handhelds),
-`mdk-osx-arm64.zip`, `mdk-android.apk`. They need the original game's data (GOG, Steam or CD;
-[below](#running)).
+[Downloads](https://github.com/nautilusbits/mdk-sdl/releases): `mdk-win-x64.zip`, `mdk-linux-x64.tar.gz`,
+`mdk-linux-arm64.tar.gz` (Raspberry Pi 5, ARM handhelds), `mdk-osx-arm64.zip`, `mdk-osx-x64.zip`,
+`mdk-android.apk`. They need the original game's data (GOG, Steam or CD; [below](#running)).
 
 ## Stereo 3D
 
-Contributed by [agrofubris](https://github.com/agrofubris) ([#2](https://github.com/nemo22/mdk-sdl/pull/2)).
+Contributed by [agrofubris](https://github.com/agrofubris) ([#2](https://github.com/nautilusbits/mdk-sdl/pull/2)).
 
 A stereo renderer draws each frame twice, once through each eye's camera, and composites for the
 display. The eyes are parallel; their images meet at the **convergence** distance (0 parallax
@@ -100,34 +101,15 @@ Original | enhanced | enhanced with the HD textures mod (click for full size).
 ![Level 6, a corridor](docs/media/level6-interior.jpg)
 ![Sniper mode's screen at 1:1: the HD textures mod upscales the HUD too](docs/media/level7-sniper-hud.jpg)
 
+
 ## Status
 
-**1.0.** The whole game can be played through and has been playtested level by level; please report bugs (with the console's `pos` output). Every level loads, Kurt walks it and the level scripts run:
-aliens spawn, walk and fly their paths, doors open, pickups fall on their chutes. Kurt fires his
-chain gun, throws his items, gets hurt, knocked down and dies, and the HUD shows his health,
-inventory, messages and the target's health bar. Aliens blow up into pieces, sparks fly, slime
-bleeds and the fans lift Kurt. He grabs ledges and climbs them, slides down level 6's wind
-tunnels on his back, gets hurt by hard landings and dies falling out of the arena; the camera
-rolls, shakes and pushes him away from the walls behind him. He snipes through the scope with every kind of round and calls
-Bones' air strike. Only Kurt's arena and the one behind an open door are drawn and solid, as in
-the original; doors move into Kurt's arena, so they open from either side, and a teleport into
-a corridor loads the arena behind it.
-The game starts with the splash and the main menu (options, key bindings, saved
-games) and plays the levels in order with their loading screens, briefings, the end of each level,
-the statistics and the save prompt; when Kurt dies, "Continue" starts the level again. After each
-level Kurt steers down the stream's tube until Bones' crane picks him up (after LEVEL8 he follows
-Gunter to the planet). Before each level he falls from orbit onto the minecrawler, dodging the
-radars' missiles and catching pickups. Kurt rides level 4's snowboard and level 7's walker
-(`XD2`) and bomber (`XE`), the end of a level tears the arena apart around him as he rises, F2
-makes a full save of the level, and the Score-O-matic spins its heads. Each arena plays its music with
-the original's fades, scripts animate textures, switch the sky and film cutscenes, sniper rounds
-leave bullet holes, and ropes, twisters' ribbons and the glass panes' outlines are drawn. An
-enhanced look (Options, Graphics) filters the textures, lights each arena from its level's sky
-(a sun and its shadows outdoors), lights muzzle flashes, explosions and fires, and adds ambient
-occlusion, a little glow and a haze, and can draw AI-upscaled textures made from your copy of the
-game ([HD textures](#hd-textures)); anti-aliasing smooths the edges. The three
-levels of the 1996 beta demo play as extras ([below](#the-1996-beta-demo)). The game can be played
-through. The [Godot port](https://github.com/nemo22/mdk-godot) is no longer developed.
+**2.0.0.** The whole game can be played through, as in 1.x (playtested level by level); please
+report bugs (with the console's `pos` output). Every level, the fall before it and the stream
+after it, the rides, menus, briefings, statistics, saves and the end movies; the enhanced look,
+HD textures, mods, stereo 3D and the three levels of the 1996 beta demo
+([below](#the-1996-beta-demo)). The [Godot port](https://github.com/nautilusbits/mdk-godot) is no
+longer developed.
 
 ## Progress
 
@@ -151,19 +133,23 @@ through. The [Godot port](https://github.com/nemo22/mdk-godot) is no longer deve
 | Android: APK, data import, touch controls (controls to tune) | █████████░ 95% |
 | **Overall** | **about 99%** |
 
-Recently added: 3D stereo and a VR viewer mode (Cardboard) with head tracking, gamepads with
-rebindable buttons, touch controls that hide while a gamepad plays, gamma, a Linux ARM64 build.
-
-The plan is in [docs/architecture.md](docs/architecture.md#roadmap). How the original works:
+How it's built: [docs/architecture.md](docs/architecture.md). How the original works:
 [docs/original-engine.md](docs/original-engine.md) (engine, script VM) and
 [docs/formats.md](docs/formats.md) (data files).
 
 ## Running
 
-Windows x64, Linux x64 and ARM64, and macOS (Apple silicon): one executable each, `mdk_sdl.exe` or `mdk_sdl` (see
-[Building](#building)). It is played on Windows; the Linux and macOS builds are only built and
-started on CI so far. Put the program (or this folder) inside the MDK installation folder (for
-example `C:\GOG Games\MDK\mdk-sdl`), install MDK in the default GOG or Steam location, or set the
+One executable per platform, `mdk-sdl.exe` (Windows) or `mdk-sdl`, with SDL3 linked in:
+
+| Platform | Needs |
+| --- | --- |
+| Windows | x64 |
+| Linux | x64 or ARM64, glibc 2.34+ (Ubuntu 22.04, Debian 12, Steam Deck) |
+| macOS | 13.3+, Apple silicon or Intel |
+| Android | 8+ (API 26), 64-bit, Vulkan ([below](#android)) |
+
+Put the program (or its folder) inside the MDK installation folder (for example
+`C:\GOG Games\MDK\mdk-sdl`), install MDK in the default GOG or Steam location, or set the
 `MDK_DATA_DIR` environment variable, or name the folder in a file `mdk_paths.cfg` next to the
 program:
 
@@ -175,7 +161,7 @@ beta="C:/Games/MDK (1996-08-06) (beta demo)"
 
 On Linux and macOS copy the installed game's folder (from
 Windows, Wine or the GOG installer); file names match whatever their case. macOS keeps a downloaded
-program in quarantine: `xattr -d com.apple.quarantine mdk_sdl`.
+program in quarantine: `xattr -d com.apple.quarantine mdk-sdl`.
 
 ### Steam Deck
 
@@ -184,15 +170,15 @@ Deck yet. In desktop mode:
 
 1. Extract `mdk-linux-x64.tar.gz` into a folder, e.g. `~/Games/mdk-sdl`.
 2. Point it at the game: put the folder inside the MDK installation, or write its path into
-   `mdk_paths.cfg` next to `mdk` (MDK from Steam, installed through Proton:
+   `mdk_paths.cfg` next to `mdk-sdl` (MDK from Steam, installed through Proton:
    `~/.local/share/Steam/steamapps/common/MDK`).
-3. Steam, "Add a Non-Steam Game", choose `mdk_sdl`; in its controller settings pick the "Gamepad"
+3. Steam, "Add a Non-Steam Game", choose `mdk-sdl`; in its controller settings pick the "Gamepad"
    layout (not "Keyboard and mouse").
 
 Then it starts from game mode too.
 
 ```
-mdk_sdl.exe
+mdk-sdl.exe
 ```
 
 - No option: the splash, then the main menu.
@@ -286,7 +272,6 @@ At start the log (and the console) names the build, the GPU and its backend, the
 frame (sizes, formats, MSAA, present mode; again when they change) and the look; F3 shows them too:
 
 ```
-MDK SDL 1.0.0-beta.1 | .NET 10.0.12 Native AOT | SDL 3.5.0
 GPU: NVIDIA GeForce RTX 3060 (Vulkan via SDL_GPU), driver 616.56.0.0
 Look: Enhanced, mods: hd-textures
 Display: 3440x1440 @ 144 Hz, window 1280x960 (windowed), render target 1280x960, swapchain B8G8R8A8_UNORM (8 bits per channel, SDR), depth D32_FLOAT, MSAA 4x, present mode VSYNC
@@ -310,7 +295,7 @@ S the stream after LEVEL7, D the statistics with random counts).
 
 The enhanced look can draw the textures upscaled 2x by an AI upscaler, made once on your computer
 from your copy of the game: Options, Mods, "Make HD textures" (a progress page; leaving it cancels), or
-`mdk_sdl --upscale-textures` (all levels; `=3,7` only those; `--hd-model=general|anime`,
+`mdk-sdl --upscale-textures` (all levels; `=3,7` only those; `--hd-model=general|anime`,
 `--hd-scale=2|4`). They are a mod, `mods/hd-textures/` ([docs/modding.md](docs/modding.md)):
 Options, Mods, "HD textures (Real-ESRGAN)" switches them, from the next level on (enhanced look
 only; the original look is unchanged). Other mods override them.
@@ -354,8 +339,8 @@ only; the original look is unchanged). Other mods override them.
 On every screen (menus, briefing, statistics, videos, loading, the fall, the stream, a level),
 F3 shows the debug overlay (its text made 4 times a second): frames per second and the frame's
 time (scene, render, physics, scripts, audio), draw calls, triangles and the time the frame waited
-for the GPU (in a window, render includes waiting for the display's refresh: vsync), memory (GC
-heap, working set, collections), then the screen's
+for the GPU (in a window, render includes waiting for the display's refresh: vsync), memory (working
+set), then the screen's
 own lines: a menu's name; the fall's time, Kurt's height, health and pickups; the stream's
 segment, speed and health; in a level Kurt's position, yaw and state, the level, his arena and
 the objects. The key left of 1 (`` ` ``, `;` on a Slovak keyboard) opens the console: the game's
@@ -383,7 +368,7 @@ scroll, Esc closes). The screen runs on, without the keys. Outside a level `tp`,
 
 `MDKDEMO.EXE` of 6 August 1996, a non-interactive DOS demo, has three levels in earlier versions of
 the game's formats: the city (961), `HMO_1` (963) and `OLYM_1` (966). The port plays them (see the
-Godot port's [docs/beta96.md](https://github.com/nemo22/mdk-godot/blob/main/docs/beta96.md)). It
+Godot port's [docs/beta96.md](https://github.com/nautilusbits/mdk-godot/blob/main/docs/beta96.md)). It
 isn't part of the port: you need your own unpacked copy, besides the retail game (menus, fonts and
 sprites come from it). Tell the port where it is (the folder with `TRAVERSE` and `MDKDEMO.EXE`):
 `beta` in `mdk_paths.cfg` (above), the `MDK_BETA_DIR` environment variable, or a folder `BETA96` or
@@ -395,14 +380,14 @@ city needs T + 4 to reach the top of `ARENA_4`); the sniper key puts the helmet 
 
 ### Android
 
-`mdk-android.apk` (a release's or CI's artifact) runs on 64-bit Android 8+ phones with a Vulkan
+`mdk-android.apk` (a release's) runs on 64-bit Android 8+ phones (API 26) with a Vulkan
 1.0+ GPU (arm64; x64 for emulators); depth clamping and clip distances, which some (Mali-G52)
 lack, aren't needed. Install it by allowing installs from unknown sources. The game files
 aren't in it: copy your MDK folder (the one with `TRAVERSE`, `MISC`, `FALL3D`, `STREAM`) to the
 phone, e.g. into `MDK` on the internal storage. On first start the app asks for All files
 access: allowed, you pick that folder (Android's folder picker) and the game plays from it in
 place, its settings, saves, mods and `mdk.log` there; if the folder goes or the access is
-switched off, the app says so and asks again. Declined (or a store build, `-p:StoreBuild=true`),
+switched off, the app says so and asks again. Declined (or a store build, `-PstoreBuild=true`),
 it copies the folder's game files (about 170 MB) into its own folder,
 `Android/data/io.github.nemo22.mdk/files/mdk`, once (`Download` itself can't be picked, a folder
 in it can); settings and saves live next to it, in `files`. An app that copied before keeps its
@@ -410,7 +395,7 @@ copy; Options, Mods, "Import from folder" can switch it to the folder in place (
 saves copied there, from the next start).
 
 Mods and HD textures: make them on a PC ([above](#hd-textures)), copy the `mods` folder (next to
-`mdk_sdl.exe`) into the phone's MDK folder; played in place, they're there; copied, Options,
+`mdk-sdl.exe`) into the phone's MDK folder; played in place, they're there; copied, Options,
 Mods, "Import from folder" and pick it again: new or changed files are copied, `mods` too (an
 older `textures-hd` becomes the HD textures mod).
 Options, Mods then switches them (enhanced look).
@@ -424,114 +409,122 @@ take taps; Android's back button is Esc. A keyboard works as on the desktop.
 Not yet: typing save names (no on-screen keyboard), the console. Tested on the
 Android emulator and one phone.
 
-The APK is signed with a debug key until a release key is set: to update, uninstall the old one
-first (that deletes its copy of the game files and the saves, not a folder played in place;
-the first start asks again).
-
-Building it needs the Android workload (`dotnet workload install android`), JDK 21, the
-Android SDK's API 36 platform, the NDK r27 for NativeAOT (`-p:AndroidNdkDirectory=...`; r30 fails
-to link) and SPIR-V shaders (`-p:DxcSpirv=...`):
-`dotnet publish src/Mdk.Android -c Release -p:DxcSpirv=path/to/dxc -p:AndroidNdkDirectory=path/to/ndk/27.x` gives
-`src/Mdk.Android/bin/Release/net10.0-android/publish/io.github.nemo22.mdk-Signed.apk`, signed
-with a debug key. CI signs with the `ANDROID_KEYSTORE` secret (base64 keystore;
-`ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`) when it's set; without it every build has its own
-key and an update must be installed after uninstalling the old one (which deletes its copy of the
-game files and the saves).
+A release APK is signed with the release key when it's set ([Building](#android-apk)); updating
+over an APK signed with another key needs the old one uninstalled first (that deletes its copy of
+the game files and the saves, not a folder played in place; the first start asks again).
 
 ## Building
 
-Needs the .NET 10 SDK and the shader compiler of the platform's GPU API (SDL_GPU):
+CMake 3.22+ (3.24+ for SDL on Apple) and Ninja, a C++20 compiler, and the shader tools: `dxc`
+(DXIL, SPIR-V) and `spirv-cross` (MSL), CMake's `DXC` and `SPIRV_CROSS`. Every desktop platform
+is cross-compiled from Linux by `./build.sh`, its toolchain in `cmake/toolchains/`:
 
-| Platform | GPU API | Shaders | Tools |
+| Platform | Compiler | GPU API | Shaders |
 | --- | --- | --- | --- |
-| Windows | Direct3D 12 | DXIL | `dxc` of the Windows SDK, or of the [DirectXShaderCompiler release](https://github.com/microsoft/DirectXShaderCompiler/releases) |
-| Linux (Windows with `SDL_GPU_DRIVER=vulkan`) | Vulkan | SPIR-V | `dxc` of the DirectXShaderCompiler release or of the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) |
-| macOS | Metal | MSL | `dxc` (SPIR-V) and `spirv-cross` of the Vulkan SDK |
+| `linux-x64` | zig (glibc 2.34 baseline, bundled libc++) | Vulkan | SPIR-V |
+| `linux-arm64` | zig, with `ZIG_TARGET=aarch64-linux-gnu.2.34` | Vulkan | SPIR-V |
+| `win-x64` | llvm-mingw (static libc++) | Direct3D 12, Vulkan | DXIL, SPIR-V |
+| `osx-arm64`, `osx-x64` | clang against the MacOSX 15.5 SDK, ld64.lld (target 13.3) | Metal | MSL, SPIR-V |
 
-The build compiles every format whose tool runs and skips the others (it prints `Shaders: DXIL
-true, SPIR-V false, MSL false`); the program uses the first one its GPU driver takes. The tools are
-looked for at the Windows SDK's place (DXIL), in `$VULKAN_SDK/bin`, then on the PATH; or name them:
-`-p:Dxc=...` (DXIL), `-p:DxcSpirv=...`, `-p:SpirvCross=...`. `-p:RequiredShaders="spirv msl"` fails
-the build without those formats.
+The tools' folders are set in `build.sh` and the toolchain files (`/work/.toolchain`; `MINGW`,
+`MDK_SYSROOT`, `ZIG` override some).
 
 ```
-dotnet build
-src/Mdk.App/bin/Debug/net10.0/mdk_sdl --level=3
+./build.sh linux-x64 [targets...]    # output in build/<platform>
+build/linux-x64/mdk-sdl --level=3
+tools/publish.sh [platforms...]       # release archives into build/publish/
 ```
 
-One native executable (Native AOT; also needs the Visual Studio C++ tools on Windows, clang and
-zlib on Linux, Xcode on macOS): `sh tools/publish.sh [win-x64|linux-x64|linux-arm64|osx-arm64|osx-x64]` (this
-machine's by default; `publish.bat` on Windows) gives `publish/mdk_sdl` or `publish/mdk_sdl.exe` (about 5.5 MB) and SDL3's library next to
-it (`SDL3.dll`, `libSDL3.so`, `libSDL3.dylib`).
+Targets: `mdk` (the game, `mdk-sdl`), the layers `mdk_core`, `mdk_formats`, `mdk_engine`,
+`mdk_game`, and the tests `mdk_core_tests`, `mdk_formats_tests`, `mdk_game_tests`.
+`BUILD_TYPE=Debug` and `MDK_BUILD_DIR` change the configuration and the folder. Release builds
+are stripped. `tools/publish.sh` makes `mdk-linux-x64.tar.gz`, `mdk-win-x64.zip`,
+`mdk-osx-arm64.zip`, `mdk-osx-x64.zip` (the program, and `icon.png` beside it on Linux and macOS)
+and copies the newest APK built in `android/` as `mdk-android.apk`.
 
-The icon (original artwork, not the game's) is drawn by `python tools/gen_icon.py` (Pillow, numpy):
-`assets/icon.svg`, `assets/icon.ico` (the Windows executable's) and `assets/icon.png` (the
-window's, embedded in the engine).
+SDL 3.5.0 is built from `third_party/SDL` and linked statically. On Linux it still loads X11,
+Wayland and the audio libraries at run time; at build time it needs their headers
+(`MDK_SYSROOT`: extracted Ubuntu packages, or `/` with them installed).
+`-DMDK_STATIC_SDL=OFF` uses the prebuilt shared library in `third_party/sdl-bin` instead, copied
+next to the program (`SDL3.dll`, `libSDL3.so.0`, `libSDL3.dylib`). The shaders
+(`shaders/*.hlsl`) and the icon (`assets/icon.png`) are embedded in the program;
+`assets/icon.ico` is the Windows executable's (`src/app/mdk.rc`).
 
-GitHub Actions (`.github/workflows/build.yml`) builds and tests every push on Windows, Linux and
-macOS and publishes the three executables and the Android APK as the run's artifacts; a `v*` tag
-makes a release of them.
+### Android APK
+
+The Gradle project in `android/` (AGP 8.13, JDK 17, Android SDK platform 36, NDK 27.0.12077973,
+CMake 3.22.1) builds the root `CMakeLists.txt` into `libmain.so` (the game and SDL) for arm64-v8a
+and x86_64, with SDL's Java activity from `third_party/SDL/android-project`:
+
+```
+cd android
+./gradlew assembleStandardRelease    # app/build/outputs/apk/standard/release/
+```
+
+The release APK is signed when `ANDROID_KEYSTORE_FILE` (the keystore's path),
+`ANDROID_KEYSTORE_PASS` and `ANDROID_KEY_ALIAS` (default `mdk`) are set, unsigned otherwise;
+`assembleStandardDebug` gives one signed with the debug key. `-PstoreBuild=true`: the store build
+(the `store` flavour, no All files access). `-PsharedSdl=true`: the prebuilt `libSDL3.so`.
 
 ## Tests
 
-With the game data installed (without it `dotnet test` skips the tests that read it):
+Unit tests (doctest): `mdk_core_tests`, `mdk_formats_tests`, `mdk_game_tests` (sources in
+`tests/core`, `tests/formats`, `tests/game`, `tests/shared`). Those that read the game's files are
+skipped without them:
 
 ```
-dotnet test
+./build.sh linux-x64 mdk mdk_core_tests mdk_formats_tests mdk_game_tests
+build/linux-x64/mdk_core_tests
+build/linux-x64/mdk_formats_tests
+MDK_DATA_DIR=/path/to/MDK build/linux-x64/mdk_game_tests
+```
+
+Integration scripts, `tests/*_test.sh`, run the game hidden (`MDK=build/linux-x64/mdk-sdl` by
+default) and need the game data:
+
+```
 sh tests/screenshot_test.sh
 sh tests/kurt_test.sh
-sh tests/kurt_moves_test.sh
-sh tests/combat_test.sh
-sh tests/scripts_test.sh
-sh tests/sniper_test.sh
-sh tests/hud_test.sh
-sh tests/palette_test.sh
-sh tests/effects_test.sh
-sh tests/flow_test.sh
-sh tests/stream_test.sh
-sh tests/quicksave_test.sh
-sh tests/fall_test.sh
-sh tests/rides_test.sh
-sh tests/carry_test.sh
-sh tests/snapshot_test.sh
-sh tests/end_level_test.sh
-sh tests/visuals_test.sh
-sh tests/enhanced_test.sh
-sh tests/beta_test.sh
-sh tests/console_test.sh
-sh tests/mods_test.sh
-sh tests/alloc_test.sh
 sh tests/soak_test.sh short
+...
 ```
 
-`tests/soak_test.sh` (about 3 minutes with `short`, 15 without) plays every level, arena, fall,
-stream and menu with random keys and reports exceptions, hangs and `Soak problem` lines.
-`MDK_REFERENCE=<another build's mdk> sh tests/enhanced_test.sh` also checks that the original look
-is that build's, pixel for pixel; `MDK_HD_DIR=<a user folder with mods/hd-textures/>` that HD
-textures change the enhanced look and not the original. The upscaler itself isn't run by the tests (it
-needs the game's files and a GPU).
-`tests/beta_test.sh` and the demo's unit test are skipped without the 1996 demo.
-`tests/alloc_test.sh` plays levels hidden with `--perf[=warmup seconds]` (each frame waits for the
-GPU; at the end the frames' average times by section, bytes allocated per frame and garbage
-collections are printed) and fails above 512 bytes a frame or on a gen 1-2 collection.
+`tests/soak_test.sh` (about 3 minutes with `short`) plays every level, arena, fall, stream and
+menu with random keys and reports crashes, hangs and `Soak problem` lines.
+`MDK_REFERENCE=<another build's mdk-sdl> sh tests/enhanced_test.sh` also checks that the original
+look is that build's, pixel for pixel; `MDK_HD_DIR=<a user folder with mods/hd-textures/>` that HD
+textures change the enhanced look and not the original. The upscaler itself isn't run by the tests
+(it needs the game's files and a GPU). `tests/beta_test.sh` and the demo's unit test are skipped
+without the 1996 demo. `tests/alloc_test.sh` plays levels hidden with `--perf[=warmup seconds]`
+(each frame waits for the GPU; the frames' average times by section are printed at the end).
+`tools/check_headers.sh` compiles headers alone (missing includes); `tools/imgdiff.py` compares
+two screenshots.
 
 ## Layout
 
-- `src/Mdk.Formats`: MDK's file formats, no dependencies.
-- `src/Mdk.Engine`: SDL3 behind a small API: the renderer (SDL_GPU; stereo in
-  `Renderer.Stereo.cs` and `shaders/stereo.hlsl`), the audio mixer, the window and input.
-- `src/Mdk.Game`: the game: levels, collisions, Kurt, the camera, the sound mixer's laws, scripts,
-  the game's flow (`Flow/`: screens, settings, saves), its menus (`Menu/`), the stream (`Stream/`)
-  and the fall (`Fall/`).
-- `src/Mdk.App`: the program and its command line.
-- `src/Mdk.Android`: the Android app (setup activity, SDL's activity in Java, the game files' import, its dialogs).
+Each layer uses only the one below it ([docs/architecture.md](docs/architecture.md)):
+
+- `src/core`: the standard library's gaps: text, files, zip, SHA-256, threads, and the C# 1.x's
+  semantics the game relies on (rounding, saturating casts, `Random`, dictionary order).
+- `src/formats`: MDK's file formats (`scripts/`: the script decoder and opcode table).
+- `src/engine`: SDL3 behind a small API: `render/` (SDL_GPU; stereo in `Renderer.Stereo.cpp` and
+  `shaders/stereo.hlsl`), `audio/`, `platform/` (window, input, touch, HTTP), `diagnostics/`,
+  `upscale/` (Real-ESRGAN).
+- `src/game`: the game: levels, collisions, Kurt, the camera, the sound mixer's laws, scripts,
+  the game's flow (`flow/`: screens, settings, saves, the command line), its menus (`menu/`), the
+  stream (`stream/`), the fall (`fall/`), `hud/`, `mods/`, `hd_textures/`, `dev_tools/`.
+- `src/app`: the desktop program (`Program.cpp`, the Windows resources).
+- `src/android`: the Android head (`libmain.so`: SDL_main, the JNI bridge); `android/`: its Gradle
+  project and Java (setup activity, SDL's activity, the game files' import, its dialogs).
 - `shaders/`: HLSL shaders, compiled to DXIL, SPIR-V and MSL at build time (`bindings.hlsli`:
   SDL_GPU's bindings).
-- `docs/`: [the architecture and roadmap](docs/architecture.md). The knowledge base about MDK
-  itself (formats, engine, scripts, BSP) is in the
-  [Godot port's docs](https://github.com/nemo22/mdk-godot/tree/main/docs).
-- `tests/`, `tools/`: tests, the opcode table generator and the publish script.
-- `.github/workflows/`: CI builds and releases.
+- `tests/`: unit tests (`core/`, `formats/`, `game/`, `shared/`) and the integration scripts.
+- `tools/`: the publish script, test helpers.
+- `cmake/`: toolchains, compiler wrappers, the embedding script.
+- `third_party/`: SDL 3.5.0 (zlib licence), doctest, libdeflate, miniz, nlohmann/json.
+- `docs/`: the architecture and roadmap, the formats, the original engine, modding. More about
+  MDK itself (formats, engine, scripts, BSP) is in the
+  [Godot port's docs](https://github.com/nautilusbits/mdk-godot/tree/main/docs).
 
 ## Legal
 

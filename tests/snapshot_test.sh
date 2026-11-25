@@ -3,10 +3,10 @@
 # loading must be the same (same hash), and the level must run on. The Godot port, same options
 # (tests/snapshot_test.sh there): LEVEL7, 7 objects, Kurt at (0, 59, 3) after loading.
 # Saves go to a temporary user folder.
-# Run from the project folder after `dotnet build`: sh tests/snapshot_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/snapshot_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}
 SHOT=$OUT_DIR/mdk_snapshot.bmp
 MDK_USER_DIR=$OUT_DIR/mdk_snapshot_user

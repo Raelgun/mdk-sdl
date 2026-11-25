@@ -3,12 +3,12 @@
 # torn off (0-7 a tick) and fly up; Kurt rises 0.025 per tick² until 3 per tick (after 121 ticks,
 # about 5 s), then the view tilts up to (-60 - the arena's pitch 0) / 2 = -30° at 22.5°/s, then the
 # screen goes white (tests/flow_test.sh checks what follows).
-# Run from the project folder after `dotnet build`: sh tests/end_level_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/end_level_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_end_level.bmp
 FAILED=0
 

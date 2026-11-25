@@ -2,10 +2,10 @@
 # The enhanced look: levels 3, 6 and 7 look different in it, the original look stays the default and
 # anti-aliasing changes the frame. With MDK_REFERENCE=<main's mdk>, the original look must also be
 # identical to that build's, pixel for pixel (MDK_DATA_DIR if it is outside the game's folder).
-# Run from the project folder after `dotnet build`: sh tests/enhanced_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/enhanced_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT=${TMPDIR:-/tmp}/mdk_enhanced
 FAILED=0
 

@@ -6,12 +6,12 @@
 # The mission timer (0x420830): with 3/4 of the time gone, SC_BSTAT's black covers the panel's
 # ring counter-clockwise from the right (0x420d88), all but its bottom right quarter; also over
 # a mod's panel (a plain green image twice the size), in the enhanced look.
-# Run from the project folder after `dotnet build`: sh tests/hud_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/hud_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 DIR=${TMPDIR:-/tmp}
 FAILED=0
 

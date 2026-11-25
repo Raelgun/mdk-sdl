@@ -1,7 +1,7 @@
 # MDK file formats
 
 The original game's data files (MDK, Shiny Entertainment, 1997), reverse engineered from the data
-and from `MDKD3D.EXE`. Each section names the parser in `src/Mdk.Formats`. How the engine uses
+and from `MDKD3D.EXE`. Each section names the parser in `src/formats`. How the engine uses
 the data is in [original-engine.md](original-engine.md).
 
 Conventions:

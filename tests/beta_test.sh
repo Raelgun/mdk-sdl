@@ -2,12 +2,12 @@
 # The 1996 beta demo's levels (961, 963, 966; godot-mdk docs/beta96.md): each loads, Kurt lands,
 # its BSP nodes hold their triangles, every opcode is run; its menu page, a teleport and a roll.
 # Skipped without the demo (MDK_BETA_DIR, or beta in mdk_paths.cfg next to the program).
-# Run from the project folder after `dotnet build`: sh tests/beta_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/beta_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_beta.bmp
 FAILED=0
 

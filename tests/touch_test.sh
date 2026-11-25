@@ -3,10 +3,10 @@
 # pick a control and grow it, Enter (Done) saves its place, Delete resets, Back cancels (asking
 # first when something changed). The desktop's options have no Touch page. Settings go to a
 # temporary user folder.
-# Run from the project folder after `dotnet build`: sh tests/touch_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/touch_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}
 SHOT=$OUT_DIR/mdk_touch.bmp
 MDK_USER_DIR=$OUT_DIR/mdk_touch_user

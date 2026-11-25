@@ -3,12 +3,12 @@
 # blows up (EXPLODE) into its break-up pieces and slime drops. The Godot port, from the same spot
 # (--level=3 --at=0,120,150,90 --fire --profile=N): debris pieces 19 at 7 s, 34 at 8 s; effects 41 at 10 s.
 # Level 8's GUNT_3 fan: Kurt put in its box rises with his chute open (Godot: z 49 at 3 s, K_CHUTEC).
-# Run from the project folder after `dotnet build`: sh tests/effects_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/effects_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_effects.bmp
 FAILED=0
 

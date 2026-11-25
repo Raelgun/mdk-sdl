@@ -228,10 +228,10 @@ rides: the snowboard in level 4 and the bomber in level 7.
 
 ## Where to look
 
-- The parsers: `src/Mdk.Formats` (one class per format).
-- The opcode table: `src/Mdk.Formats/Scripts/ScriptOpcodes.g.cs` (operands, names).
-- The VM: `src/Mdk.Game/Scripts/ScriptVm.cs`, `ScriptRuntime.cs`.
-- The object motion: `ObjectMotion.cs`.
+- The parsers: `src/formats` (one class per format).
+- The opcode table: `src/formats/scripts/ScriptOpcodes.g.cpp` (operands, names).
+- The VM: `src/game/scripts/ScriptVm.cpp`, `ScriptRuntime.cpp`.
+- The object motion: `ObjectMotion.cpp`.
 - The full reverse-engineering notes are in the Godot port's `docs/`
-  ([nemo22/mdk-godot](https://github.com/nemo22/mdk-godot/tree/main/docs)). They give the function
+  ([nautilusbits/mdk-godot](https://github.com/nautilusbits/mdk-godot/tree/main/docs)). They give the function
   addresses, object fields, constants and every opcode in detail.

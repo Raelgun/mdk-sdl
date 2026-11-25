@@ -1,60 +1,83 @@
 # Architecture
 
-C# (.NET 10) and SDL3 (ppy.SDL3-CS) port of MDK (1997), following the Godot port
-(`../godot-mdk`), whose `docs/` hold the reverse-engineering notes (formats, engine, script
-opcodes). Overviews: [formats.md](formats.md), [original-engine.md](original-engine.md). Requires
-the original game data.
+C++20 and SDL3 port of MDK (1997), following the Godot port
+([mdk-godot](https://github.com/nautilusbits/mdk-godot)), whose `docs/` hold the reverse-engineering
+notes (formats, engine, script opcodes). Overviews: [formats.md](formats.md),
+[original-engine.md](original-engine.md). Requires the original game data.
+
+2.0.0 rewrote the C# 1.x file by file: same classes, names and behaviour; `.cs` files became
+`.cpp`/`.h` pairs (partial classes: `Renderer.Stereo.cpp`, `Kurt.Ledge.cpp`), folders lower case.
 
 ## Layers
 
-Each layer talks only to the one below it.
+Each layer talks only to the one below it; each is a static library (`mdk_<layer>`).
 
 ```
- Mdk.App      command line ──► Game.Run, Game.UpscaleTextures, Game.ExportAssets
- Mdk.Android  SetupActivity: folder picker ──► MdkData.Import ─► GameActivity.java ─SDL_main─► Game.Run
+ src/app      mdk-sdl: command line ──► Game.Run, Game.UpscaleTextures, Game.ExportAssets
+ src/android  libmain.so: SDL_main ─► Game.Run; Jni.cpp: the Java setup screen's native calls
     │
- Mdk.Game     Flow: Game (screens), GameState, Settings, SaveGames, LevelFlow
-    │         Menu: main menu, pause menu, options (Display, Graphics, Audio, Controls, Game, Mods), loading, statistics, save prompt, videos
-    │         Stream: the tube between levels (generator, Kurt's flight, drawing)
-    │         Fall: the fall before a level (FallSim, FallView, FallHud)
-    │         Viewer (a level): level, camera, collision (BSP), sound mixer, scripts and objects, Kurt
-    │         DevTools: the console, its commands, the debug overlay
-    │         HdTextures: the enhanced look's upscaled textures (export, generator: a mod)
-    │         Mods: mods/ (catalogue, images, models from glTF, the exports)
-    │   └──────────────► Mdk.Formats  (parsers: DTI, MTO, MTI, SNI, FTI, BNI, models, PNG, glTF binary; the 1996 demo's)
- Mdk.Engine   Render (Renderer: meshes, index textures, palettes, panorama; GPU backends, VSync)
-    │         Audio (AudioDevice: software mixer of voices, music and effects buses, streamed voices, master limiter)
-    │         Platform (Window and its icon, display modes, frame limiter, Input: game keys (rebindable), menu keys, raw keys, pointer, text, cursor, SDL3;
-    │                   TouchControls: on-screen stick and buttons of a touch screen;
-    │                   HttpDownload: the OS's HTTP library, WinHTTP or libcurl)
-    │         Diagnostics (Profiler: frame sections; LogRing, LogWriter: the output's last lines)
-    │         Upscale (RealEsrgan: the upscaler's download and process)
- SDL3         SDL_GPU (Direct3D 12 / Vulkan / Metal), events
+ src/game     flow/: Game (screens), GameState, Settings, SaveGames, LevelFlow, CommandLine, StorageChoice
+    │         menu/: main menu, pause menu, options (Display, Graphics, Audio, Controls, Game, Mods), loading, statistics, save prompt, videos
+    │         stream/: the tube between levels (generator, Kurt's flight, drawing)
+    │         fall/: the fall before a level (FallSim, FallView, FallHud)
+    │         Viewer (a level): level/, camera, collision/ (BSP), audio/ (sound mixer), scripts/ and objects/, kurt/, hud/
+    │         dev_tools/: the console, its commands, the debug overlay
+    │         hd_textures/: the enhanced look's upscaled textures (export, generator: a mod)
+    │         mods/: mods/ (catalogue, images, models from glTF, the exports)
+    │   └──────────────► src/formats  (parsers: DTI, MTO, MTI, SNI, FTI, BNI, models, PNG, glTF binary; the 1996 demo's)
+ src/engine   render/ (Renderer: meshes, index textures, palettes, panorama; GPU backends, VSync)
+    │         audio/ (AudioDevice: software mixer of voices, music and effects buses, streamed voices, master limiter)
+    │         platform/ (Window and its icon, display modes, frame limiter, Input: game keys (rebindable), menu keys, raw keys, pointer, text, cursor;
+    │                    gamepads, head tracking; TouchControls: on-screen stick and buttons of a touch screen;
+    │                    HttpDownload: the OS's HTTP library, WinHTTP or libcurl loaded at run time)
+    │         diagnostics/ (Profiler: frame sections; LogRing, LogWriter: the output's last lines)
+    │         upscale/ (RealEsrgan: the upscaler's download and process)
+    │
+ src/core     what C# had built in: Console, files and paths, FileStream, zip, SHA-256, Uri, processes,
+    │         Parallel::For, Dictionary (.NET's order), Numerics, Math (banker's rounding, saturating
+    │         casts), .NET's seeded Random, the embedded files
+ SDL3         SDL_GPU (Direct3D 12 / Vulkan / Metal), events, audio stream
 ```
 
-- `Mdk.Formats` has no dependencies: bytes in, data out.
-- `Mdk.Engine` hides SDL: the game sees meshes, materials, keys. It also drives the HD textures'
-  upscaler (`Upscale/`: download, checksum, process).
-- Shaders (`shaders/*.hlsl`) are compiled at build time to each format whose tool is found, and
-  embedded; the renderer creates its device for the backend asked for (Options, Display;
-  `--gpu`: `SDL_CreateGPUDeviceWithProperties` with its driver name and shader format), else
-  (failing, not on the OS, or Auto) with the first embedded format a GPU driver takes.
-- Display (`Platform/Display.cs`, `Window.Apply`): windowed at a size, fullscreen on the desktop,
+- `src/formats` has no dependency but `src/core`: bytes in, data out.
+- `src/engine` hides SDL: the game sees meshes, materials, keys. It also drives the HD textures'
+  upscaler (`upscale/`: download, checksum, process).
+- `src/core` keeps the C# version's results bit for bit (rounding, float to int casts, the order
+  a dictionary enumerates in, `System.Random`'s sequence): saves, scripts and tests stay the same.
+  Compiled with `-fwrapv -ffp-contract=off -fno-strict-aliasing` (C#'s integer and float rules).
+- Shaders (`shaders/*.hlsl`) are compiled at build time and embedded with the icon
+  (`cmake/Embed.cmake` ─► a generated `Embedded.cpp`); the renderer creates its device for the backend asked
+  for (Options, Display; `--gpu`: `SDL_CreateGPUDeviceWithProperties` with its driver name and
+  shader format), else (failing, not on the OS, or Auto) with the first embedded format a GPU
+  driver takes.
+- Display (`platform/Display.cpp`, `Window.Apply`): windowed at a size, fullscreen on the desktop,
   or exclusive (`SDL_SetWindowFullscreenMode` with the display's mode of that size at its highest
   refresh); applied on a change only, never to a hidden window (tests: always 1280 x 960).
   The renderer draws at the render scale of the swapchain's size and blits (linear when scaled;
   Auto, Android's default: about 1080p's pixels, 50-100 %, `Renderer.AutoPercent`);
   VSync is the swapchain's present mode (VSYNC, IMMEDIATE, MAILBOX; falls back to one the window
   supports); the frame limiter sleeps with `SDL_DelayPrecise`.
-- `Mdk.Formats` finds the game: `MDK_DATA_DIR`, `mdk` in `mdk_paths.cfg` next to the program
+- `src/formats` finds the game: `MDK_DATA_DIR`, `mdk` in `mdk_paths.cfg` next to the program
   (`LocalPaths`, the Godot port's file), the folders above the program, GOG and Steam folders.
-- `Mdk.Formats` finds data files whatever their case (`CaseInsensitivePath`: the GOG installation
+- `src/formats` finds data files whatever their case (`CaseInsensitivePath`: the GOG installation
   has `MISC/mdkfont.fti`, the game asks for `MISC/MDKFONT.FTI`).
+
+## Threads
+
+```
+ main (SDL's on Android) ── Game.Run: input, scripts, physics, the sound mix ─► SDL audio stream, rendering
+   ├─ Parallel::For (a thread per core, joined before it returns): colour textures' expansion
+   │    (Renderer.Colours), arenas' light (LevelLight), mods' PNG decoding (ModImages), HdGenerator's images
+   ├─ HdJob: "Make HD textures" on a detached worker (progress polled by the page; cancellable)
+   └─ SDL's own threads (the audio device pulls the mixed stream)
+ Android: SetupActivity's worker (Java) finds and imports the game files through JNI
+```
 
 ## Platforms
 
-One native executable per platform (Native AOT) with the shaders embedded, and SDL3's library
-for its runtime next to it (`SDL3.dll`, `libSDL3.so`, `libSDL3.dylib`).
+One executable per platform, SDL3 3.5.0 built from `third_party/SDL` and linked in (Android: inside
+`libmain.so`), the shaders embedded. `-DMDK_STATIC_SDL=OFF` uses the prebuilt library in
+`third_party/sdl-bin` instead, copied next to it (`SDL3.dll`, `libSDL3.so.0`, `libSDL3.dylib`).
 
 ```
  shaders/*.hlsl ──dxc──────────► DXIL ───► Direct3D 12 (Windows)
@@ -67,22 +90,22 @@ for its runtime next to it (`SDL3.dll`, `libSDL3.so`, `libSDL3.dylib`).
 - Bindings (SDL_GPU's rules, `shaders/bindings.hlsli`): HLSL registers in spaces 1-3 for DXIL;
   SPIR-V combines each texture with its sampler at set 2, binding = register; spirv-cross keeps
   the SPIR-V bindings as Metal indices (`--msl-decoration-binding`).
-- A missing tool skips its format; CI requires its platform's (`-p:RequiredShaders`).
-- CI (`.github/workflows/build.yml`): Windows (DXIL, SPIR-V), Linux (SPIR-V), macOS (SPIR-V,
-  MSL) build, test without the game data (`[DataFact]` tests are skipped) and publish; Android
-  (SPIR-V) builds the APK; a `v*` tag releases them. Shader tools: the DirectXShaderCompiler
-  release (Windows, Linux), the Vulkan SDK (macOS).
+- Embedded formats: Windows DXIL and SPIR-V, macOS MSL and SPIR-V, Linux and Android SPIR-V.
+- Toolchains (`cmake/toolchains/`, `./build.sh <platform>`, all cross-compiled from Linux): zig for
+  `linux-x64` and `linux-arm64` (glibc 2.34), llvm-mingw for `win-x64` (static libc++), clang with the MacOSX 15.5
+  SDK and ld64.lld for `osx-arm64` and `osx-x64` (macOS 13.3: `std::format`); Android's NDK through
+  Gradle (`android/`). Release builds are stripped.
 
 ### Android
 
-`src/Mdk.Android` (net10.0-android, NativeAOT: `libMdk.so`) is a head like `Mdk.App`. The
-launcher, `SetupActivity` (C#), finds the game files on a worker thread and starts
-`Java/GameActivity.java`, SDL's activity in Java (a C# subclass needs Reflection.Emit, which
-NativeAOT lacks; `libSDL3.so` from ppy.SDL3-CS's Android flavour). SDL calls `SDL_main`, exported
-by `GameActivity.cs`, which runs `Game` on SDL's thread. Options' "Import from folder" and the
-message why the game stopped show `SetupActivity` again while SDL's thread waits. The desktop
-projects are built without a runtime identifier for it (`GlobalPropertiesToRemove`). SDL_GPU uses
-Vulkan with the SPIR-V shaders.
+`src/android` builds `libmain.so` with the game and SDL. The launcher, `SetupActivity` (Java,
+`android/app/src/main/java`), finds the game files on a worker thread through the game's own code
+(`Jni.cpp`: `MdkData`, `StorageChoice`, `TreePaths`, `HdGenerator`, `ModCatalog`; C++ exceptions
+rethrown into Java, `JavaBridge`), then starts `GameActivity.java`, SDL's activity
+(`third_party/SDL/android-project`). SDL calls `SDL_main` (`GameActivity.cpp`), which runs `Game`
+on SDL's thread. Options' "Import from folder" and the message why the game stopped show
+`SetupActivity` again while SDL's thread waits (`SetupActivity.cpp`). The output is copied to
+logcat (tag `MDK`, `Logcat.cpp`). SDL_GPU uses Vulkan with the SPIR-V shaders.
 
 ```
  start ─► StorageChoice.Plan ─InPlace─► Game (data and MDK_USER_DIR = the chosen folder)
@@ -108,11 +131,12 @@ Vulkan with the SPIR-V shaders.
   content URIs and copied once; `.imported` is written last (an interrupted copy starts over).
   An earlier copy keeps being played. Options, "Import from folder" copies again, or switches to
   a folder in place from the next start (settings and saves copied there, files there kept).
-- Store build: `-p:StoreBuild=true` defines `STORE_BUILD`: no storage permissions in the manifest,
-  `AllFilesAccess` says `Unavailable`, the files are always copied.
-- Setup dialogs (`Dialogs`): platform Material alerts (`Theme.Material.Dialog.Alert`, no
-  AndroidX) in the icon's teal and orange (`Resources/values/styles.xml`), titled; the copy shows
-  a progress bar. `Backdrop`, a view over SDL's still black surface, draws a starry sky, the icon
+- Store build: `-PstoreBuild=true` builds the `store` flavour (`BuildConfig.STORE_BUILD`): no storage
+  permissions (they're in the `standard` flavour's manifest), `AllFilesAccess` says `Unavailable`,
+  the files are always copied.
+- Setup dialogs (`Dialogs.java`): platform Material alerts (`Theme.Material.Dialog.Alert`, no
+  AndroidX) in the icon's teal and orange (`android/app/src/main/res/values/styles.xml`), titled; the copy shows
+  a progress bar. `Backdrop.java`, a view over SDL's still black surface, draws a starry sky, the icon
   and the name on the left and moves the dialogs right, undimmed; it's removed before the game
   starts. In game (Options, "Import from folder") they stay centred over the game, dimmed.
 - `Window` on Android: landscape, full screen, back button trapped (Esc; the manifest turns
@@ -133,6 +157,7 @@ Vulkan with the SPIR-V shaders.
 - The menus' rows grow on a touch screen towards 10 mm (at most × 1.4, as far as the page fits;
   `MenuItems.RowFor`, `Enlargement`): a phone's 6.5 mm rows become 9 mm; tablets' are big enough.
 
+
 ## Rendering (original look)
 
 ```
@@ -145,7 +170,7 @@ Vulkan with the SPIR-V shaders.
 ```
 
 - Palette index 0 is transparent.
-- Coplanar details (`Level/Layers.cs`): a triangle overlapping bigger ones of its plane is a layer
+- Coplanar details (`level/Layers.cpp`): a triangle overlapping bigger ones of its plane is a layer
   above them; layers and outlines are drawn pulled towards the eye (`DepthPull`), the same place on
   screen, nearer in depth: no flicker, no cracks. The original draws back to front, without depth.
 - Two drawn arenas (`DepthBands`, `ArenaBand`): the camera's arena, its objects, Kurt and his board
@@ -154,7 +179,7 @@ Vulkan with the SPIR-V shaders.
 - Vertex colours (white unless given) multiply the surface, Gouraud-blended: the stream's tube.
 - Glass (`GLASS1-4`) blends after the opaque surfaces; mirrors show the panorama where the sky
   behind them would be (shifted by MIRRLOW...MIRRHIGH).
-- Insets (`Renderer.Insets.cs`): 3D views in canvas rectangles, under or over the canvas (sniper
+- Insets (`Renderer.Insets.cpp`): 3D views in canvas rectangles, under or over the canvas (sniper
   mode's round cameras and clip).
 - The sky is a screen-filling triangle drawn first, scrolled by yaw and pitch like the original's
   2D backdrop.
@@ -163,10 +188,10 @@ Vulkan with the SPIR-V shaders.
 
 ## Rendering (enhanced look)
 
-The game picks the look (`Settings.Graphics`, `Level/EnhancedLook.cs`, the Godot port's
+The game picks the look (`Settings.Graphics`, `level/EnhancedLook.cpp`, the Godot port's
 `Level._enhance`): materials carry a `Shading` (arenas and objects `Lit`, Kurt and effects
 `Sprite`, glass and mirrors `Original`), the sky a `Sampling`, and the renderer gets a `Lighting`
-per arena (`Level/LevelLight.cs`, switched as the camera's arena changes: sun, sky and ground
+per arena (`level/LevelLight.cpp`, switched as the camera's arena changes: sun, sky and ground
 light, exposure, shadows, glow, haze in the colour below the sky panorama) and the frame's
 `PointLights`. The 2D canvas is filtered too (`Renderer.CanvasSampling`).
 
@@ -188,7 +213,7 @@ light, exposure, shadows, glow, haze in the colour below the sky panorama) and t
                                                         └ ambient occlusion    (occlusion × colour, glow)
 ```
 
-- Colour textures (`Renderer.Colours.cs`, `ColourMips`): surfaces and sprites sample each index
+- Colour textures (`Renderer.Colours.cpp`, `ColourMips`): surfaces and sprites sample each index
   texture expanded through its palette to RGBA8 (premultiplied, index 0 clear), with box-filtered
   mips and a 2D array layer per animated frame, trilinear and 16x anisotropic. Asked for as the
   level's surfaces resolve (`Renderer.Prepare`) and made together before its first frame (55-75
@@ -218,9 +243,9 @@ light, exposure, shadows, glow, haze in the colour below the sky panorama) and t
 ## HD textures
 
 The enhanced look's textures and 2D images upscaled by Real-ESRGAN, made on the player's computer
-from the game's files (`HdTextures/`) into a mod (`mods/hd-textures/`, priority -100; see Mods),
-never distributed. The tool is the engine's (`Upscale/RealEsrgan.cs`: download, SHA-256, process;
-the download through `Platform/HttpDownload.cs`: WinHTTP on Windows, libcurl on Linux and macOS);
+from the game's files (`hd_textures/`) into a mod (`mods/hd-textures/`, priority -100; see Mods),
+never distributed. The tool is the engine's (`upscale/RealEsrgan.cpp`: download, SHA-256, process;
+the download through `platform/HttpDownload.cpp`: WinHTTP on Windows, libcurl on Linux and macOS);
 the game decides what and how.
 
 ```
@@ -238,9 +263,8 @@ the game decides what and how.
 
 - The key hashes the size, frames, indices and the colours of the used indices: arenas whose
   palettes differ elsewhere share an image; changed game files find none (the original is used).
-- A level's `ModImages` forgets its decoded files once the level is made (`Trim`), and after its
-  first frame one compacting collection frees them (`Viewer.Settle`): level 3 with HD textures,
-  GC heap 331 ─► 127 MB, live 315 ─► 100 MB. The menus' images stay decoded (screens remake them).
+- A level's `ModImages` frees its decoded files once the level is made (`Trim`). The menus'
+  images stay decoded (screens remake them).
 - `Renderer.Replace` keeps the image until it's on the GPU, then only its size; a texture or
   palette change (a bullet hole) drops it and expands the original again. UVs are unchanged (same
   aspect).
@@ -252,7 +276,7 @@ the game decides what and how.
 ## Mods
 
 The user folder's `mods/<name>/` (`docs/modding.md`): textures, 2D images and models replacing the
-game's in the enhanced look; the original look never reads them. `Mods/`:
+game's in the enhanced look; the original look never reads them. `mods/`:
 
 ```
  ModCatalog (mods/: mod.txt, priority order; Settings mod.<folder>=Off; --mod)
@@ -278,7 +302,7 @@ game's in the enhanced look; the original look never reads them. `Mods/`:
 ## Loading and frames
 
 A level loads everything it draws and plays, so its frames make nothing: no GPU resource, no
-texture expansion, no decoding, (almost) no managed allocation, so no garbage collection.
+texture expansion, no decoding, (almost) no heap allocation.
 
 ```
  load (Viewer)                                          a frame
@@ -294,20 +318,19 @@ texture expansion, no decoding, (almost) no managed allocation, so no garbage co
   vertex, UV per corner); every frame its pose (shared, baked at load: `ScriptRuntime.PreparePoses`,
   `ModelAnimation.Animates`) is written into the renderer's per-frame vertex stream.
 - Kept, not made per frame: debris pieces (a pool of 600), sound voices (both mixers), insets,
-  the ticks' object copies (`ListCopy`), scratch lists. No LINQ, no `foreach` over interfaces
-  and no lambda capturing a parameter (made at the method's entry) on a frame's path.
+  the ticks' object copies (`ListCopy`), scratch lists (cleared, capacity kept).
 - Still allocated: objects spawned by the scripts (`MdkObject`, about 1 KB each: shots, fire
   sprites, explosions) and the first use of something the load missed (a level model drawn in
-  another arena's palette); `tests/alloc_test.sh` keeps a level's frames under 512 bytes.
+  another arena's palette). `tests/alloc_test.sh` measures a level's frames (`--perf`).
 - Hidden, frames are paced by the last frame's fence (a shown window by its swapchain): no
   frames pile up in memory. `--perf` waits for the GPU each frame and prints the frame costs.
 
 ## Game flow
 
-`Flow/Game.cs` runs one screen (`IScreen`) at a time; each frame returns an `Event` and the game
+`flow/Game.cpp` runs one screen (`IScreen`) at a time; each frame returns an `Event` and the game
 picks the next screen. A screen's textures and meshes are freed when it ends (`Renderer.Mark`,
 `Renderer.Release`); the 2D screens draw the original's 600 x 360 view fitted on the canvas
-(`Menu/Ui.cs`, `ScreenView`): inside the window's safe area (`Renderer.CanvasSafeArea`: no
+(`menu/Ui.cpp`, `ScreenView`): inside the window's safe area (`Renderer.CanvasSafeArea`: no
 cut-out or rounded corner over it), whole, with black bars; only the loading screen fills a 4:3
 canvas's height as before (its sides cut). The 3D cameras keep the 4:3 view's width on narrower
 screens (`CameraMath.KeepWidth`: Vert-, a near-square foldable sees more above and below) and
@@ -327,7 +350,7 @@ widen on wider ones (Hor+); sniper mode's scope keeps its 2D-aligned projection
 ## Developer tools
 
 The console (Grave, the key left of 1 by its scancode) and the debug overlay (F3) of every screen
-(`DevTools/`; `DevUi` and `GameCommands` in the `Game`, `LevelCommands` in the `Viewer`):
+(`dev_tools/`; `DevUi` and `GameCommands` in the `Game`, `LevelCommands` in the `Viewer`):
 
 ```
  Console.WriteLine ──► LogWriter ──► stdout / stderr (unchanged; tests parse them)
@@ -339,7 +362,7 @@ The console (Grave, the key left of 1 by its scancode) and the debug overlay (F3
                                                                 session god/noclip, time scale; TakeNext:
                                                                 map, load, quit) ──► ILevelTarget?: the
                                                                 Viewer's LevelCommands (Kurt, scripts)
- Profiler (scene, render, physics, scripts, audio), Renderer.Stats (GPU wait), GC,
+ Profiler (scene, render, physics, scripts, audio), Renderer.Stats (GPU wait), memory,
  TechInfo.Overlay (GPU, window, frame), IScreen.Status (the screen's lines) ──► OverlayText ──► OverlayView
 ```
 
@@ -379,12 +402,12 @@ so the game runs them unchanged:
 ```
 
 - Scripts: `ScriptDecoder.For(cmi)` decodes the demo's bytecode into retail instructions
-  (`ScriptDecoder.Beta.cs`); its own opcodes (`BetaOpcodes`: follow_path, fire, the alarm-ended
+  (`ScriptDecoder.Beta.cpp`); its own opcodes (`BetaOpcodes`: follow_path, fire, the alarm-ended
   condition) run in `ScriptVm`.
 - Triangles flagged 2 (`Arena.ClipFlag`) aren't drawn and stop Kurt, not the scripts' rays
   (`Bsp.Clip`).
-- `ScriptRuntime.Beta.cs`: no town timer, Kurt's arena from the arenas' boxes, the part the chain gun
-  hits. `Kurt.Beta.cs`: rolls (Z, C), the helmet, backing up. `Viewer`: the teleports (T or Alt and a
+- `ScriptRuntime.Beta.cpp`: no town timer, Kurt's arena from the arenas' boxes, the part the chain gun
+  hits. `Kurt.Beta.cpp`: rolls (Z, C), the helmet, backing up. `Viewer`: the teleports (T or Alt and a
   digit), the demo's sprites, `LevelMusic.Ambience`. `MainMenu`: the "Beta Levels" page.
 - Not checked against the demo (it isn't on the development machine): the BSP nodes' last four
   `s16` are taken as padding after the retail six (`BetaDemo.CheckNodes` warns when nodes don't hold
@@ -400,7 +423,7 @@ None open. Answered (Ghidra): which objects Kurt walks into or stands on
   meets the parts' triangles (0x414668), not their boxes. E.g. HMO_9's XGS: deck 0.35, fins 3.
 - 0x800000 decides neither: landed on such a platform, Kurt keeps it without the floor scan
   (`damp_gravity` 0x469efc sets 0x573b8c): each step his XY is its XY, whatever the walls, and he
-  can't walk (`Kurt.Keeper.cs`). E.g. level 3's hover ship XGS flies him through HMO_9's opening.
+  can't walk (`Kurt.Keeper.cpp`). E.g. level 3's hover ship XGS flies him through HMO_9's opening.
 
   | flags             | walls | floor | e.g. (level)                               |
   |-------------------|-------|-------|--------------------------------------------|
@@ -413,29 +436,29 @@ None open. Answered (Ghidra): which objects Kurt walks into or stands on
 
 1. ✅ Formats, level viewer (arenas, corridors, textures, glass).
 2. ✅ Sky panorama, mirrors, triangle groups (state kept in the triangle flags, as the original).
-   Animated textures (`Scripts/AnimatedTextures.cs`, opcode 133), the scripts' sky modes
-   (`Level/SkyModes.cs`, the renderer's `Backdrop`), the glass panes' outlines (`Level/Outlines.cs`,
-   line primitives; the enhanced look skips flagged edges inside a flat pane), ropes (`Objects/RopeView.cs`), bullet holes (`Scripts/BulletHoles.cs`,
+   Animated textures (`scripts/AnimatedTextures.cpp`, opcode 133), the scripts' sky modes
+   (`level/SkyModes.h`, the renderer's `Backdrop`), the glass panes' outlines (`level/Outlines.cpp`,
+   line primitives; the enhanced look skips flagged edges inside a flat pane), ropes (`objects/RopeView.cpp`), bullet holes (`scripts/BulletHoles.cpp`,
    re-uploaded textures).
-3. ✅ Collision: the original's BSP (`Collision/Bsp.cs`, from godot-mdk `docs/bsp.md`).
+3. ✅ Collision: the original's BSP (`collision/Bsp.cpp`, from godot-mdk `docs/bsp.md`).
 4. ✅ Sound mixer (SDL audio stream, the original's volume, distance, Doppler and pan laws), the
-   arenas' music and its fades (`Audio/LevelMusic.cs`).
+   arenas' music and its fades (`audio/LevelMusic.cpp`).
 5. ✅ Script decoder (every script of the game decodes like the reference disassembler).
 6. 🟡 Kurt: walking, turning, jumping, chute, falls through the BSP (`damp_collide_move`,
-   `damp_gravity`), solid objects and platforms (`Collision/Solids.cs`), follow camera, sprite,
-   chain gun, muzzle flash, hits, knock-down, death, items (`Kurt/Kurt.Combat.cs`,
-   `Kurt/Inventory.cs`), the fans' updrafts (`Kurt/Kurt.Updraft.cs`), sniper mode
-   (`Kurt/Kurt.Sniper.cs`, `Kurt/Scope.cs`: look, zoom, clip, the scope's off-centre projection).
-   The camera's climb term (−40 × the smoothed rise per tick), the rides (`Scripts/Rides.cs`,
-   `Snowboard.cs`, `Bomber.cs`, `Kurt/Kurt.Ride.cs`, `Hud/BomberOverlay.cs`; Kurt's moves report
+   `damp_gravity`), solid objects and platforms (`collision/Solids.cpp`), follow camera, sprite,
+   chain gun, muzzle flash, hits, knock-down, death, items (`kurt/Kurt.Combat.cpp`,
+   `kurt/Inventory.cpp`), the fans' updrafts (`kurt/Kurt.Updraft.cpp`), sniper mode
+   (`kurt/Kurt.Sniper.cpp`, `kurt/Scope.cpp`: look, zoom, clip, the scope's off-centre projection).
+   The camera's climb term (−40 × the smoothed rise per tick), the rides (`scripts/Rides.cpp`,
+   `Snowboard.cpp`, `Bomber.cpp`, `kurt/Kurt.Ride.cpp`, `hud/BomberOverlay.cpp`; Kurt's moves report
    the objects and triangle groups they touch; the board steers with the turn or strafe keys or
-   the mouse, and goes into the arena Kurt rides into, flag 0x80000). Ledges (`Kurt/Kurt.Ledge.cs`), sliding in the
-   wind tunnels (`Kurt/Kurt.Slide.cs`), hard landings and falling out of the arena, the camera's
-   roll (`Kurt/CameraRoll.cs`), clearance and shake (`Kurt/FollowCamera.cs`,
-   `Collision/ArenaSpace.Probes.cs`). Each step the camera follows Kurt after the scripts (a
+   the mouse, and goes into the arena Kurt rides into, flag 0x80000). Ledges (`kurt/Kurt.Ledge.cpp`), sliding in the
+   wind tunnels (`kurt/Kurt.Slide.cpp`), hard landings and falling out of the arena, the camera's
+   roll (`kurt/CameraRoll.cpp`), clearance and shake (`kurt/FollowCamera.cpp`,
+   `collision/ArenaSpace.Probes.cpp`). Each step the camera follows Kurt after the scripts (a
    platform has carried him: `game_frame`'s order), and the XD2 and the XE are put with Kurt
    (`Rides.Follow`), so nothing is drawn a step apart (`tests/carry_test.sh`, `--trace`).
-   Frames between steps (screens above 60 Hz, `FrameBlend.cs`): Kurt and the follow camera are
+   Frames between steps (screens above 60 Hz, `FrameBlend.cpp`): Kurt and the follow camera are
    drawn between the last two steps, the objects and the cutscene camera between the last two
    ticks, by the time left over; Kurt is drawn with what carries him; teleports, arena changes
    and cuts snap. The mouse turns Kurt and the camera (and the scope) every frame. Animations
@@ -443,41 +466,41 @@ None open. Answered (Ghidra): which objects Kurt walks into or stands on
    pieces and sprite effects between ticks (their sprites' frames and the ropes stay at the
    tick rate). In sniper mode the zoom, the tilt and the clip are drawn between steps, the
    rounds and their cameras between ticks; tests' frames are steps, unblended.
-7. 🟡 Script VM and objects (`Scripts/`: ports of `script_vm.gd`, `script_runtime.gd`,
+7. 🟡 Script VM and objects (`scripts/`: ports of `script_vm.gd`, `script_runtime.gd`,
    `object_motion.gd`, `object_behaviors.gd`; 30 ticks per second, object moves are BSP box sweeps;
    the arenas' own scripts run after the objects, as in `game_frame`).
-   Kurt's items and blasts are ported (`Items.cs`, `Twister.cs`; twisters drawn as ribbons, `Ribbon.cs`), so are the
-   effects (`Effects.cs`: wounds, slime drops, bubbles, smoke trails), the flying pieces
-   (`Debris.cs`: sparks, shattered groups, break-ups) and the fans (`Fans.cs`), drawn by
-   `Objects/EffectsView.cs`, the sniper rounds, their target lock and `bomb_follow_path`
-   (`SniperRounds.cs`), Bones' air strike (`AirStrike.cs`) and the full-screen strike
-   (`StrikeScene.cs`), the end of a level (`EndLevel.cs`: the torn triangles are drawn by
-   `LevelView.DrawEnd`), full saves (`Snapshot.cs`, `ScriptRuntime.Snapshot.cs`, `Kurt.Snapshot.cs`:
-   JSON in the save, objects' public fields by reflection).
-8. 🟡 Weapons, items, HUD, sniper mode: the chain gun, the items and the HUD (`Hud/`: health panel,
+   Kurt's items and blasts are ported (`Items.cpp`, `Twister.cpp`; twisters drawn as ribbons, `Ribbon.cpp`), so are the
+   effects (`Effects.cpp`: wounds, slime drops, bubbles, smoke trails), the flying pieces
+   (`Debris.cpp`: sparks, shattered groups, break-ups) and the fans (`Fans.cpp`), drawn by
+   `objects/EffectsView.cpp`, the sniper rounds, their target lock and `bomb_follow_path`
+   (`SniperRounds.cpp`), Bones' air strike (`AirStrike.cpp`) and the full-screen strike
+   (`StrikeScene.cpp`), the end of a level (`EndLevel.cpp`: the torn triangles are drawn by
+   `LevelView.DrawEnd`), full saves (`Snapshot.cpp`, `ScriptRuntime.Snapshot.cpp`, `Kurt.Snapshot.cpp`:
+   JSON in the save, each packed type's public fields listed in `Snapshot.cpp`).
+8. 🟡 Weapons, items, HUD, sniper mode: the chain gun, the items and the HUD (`hud/`: health panel,
    inventory, messages in the original fonts, health bar, flashes, drawn on the renderer's 2D
-   canvas) are done, and sniper mode's screen (`Hud/SniperOverlay.cs`; the round cameras and the
-   loaded rounds are renderer insets, `SniperView.cs`), bullet holes on textures (`special_130`).
-   Cutscenes look through `CutsceneCamera.cs`.
-9. 🟡 Menus, saves, level flow, videos (`Flow/`, `Menu/`; ports of `main_menu.gd`,
+   canvas) are done, and sniper mode's screen (`hud/SniperOverlay.cpp`; the round cameras and the
+   loaded rounds are renderer insets, `SniperView.cpp`), bullet holes on textures (`special_130`).
+   Cutscenes look through `CutsceneCamera.cpp`.
+9. 🟡 Menus, saves, level flow, videos (`flow/`, `menu/`; ports of `main_menu.gd`,
    `menu_items.gd`, `pause_menu.gd`, `save_prompt.gd`, `stats_screen.gd`, `slideshow.gd`,
    `intro_splash.gd`, `loading_screen.gd`, `game_state.gd`, `settings.gd`, `video.gd`,
    `end_movie.gd`): the splash, the main menu over `MDK12.FLC` and the slideshow, options and key
    bindings, saved games (the Godot port's JSON), "Continue" after a death, the pause menu, the
    loading screen, the end of a level (`EndLevel`: Kurt rises, the white flash), the
-   intermission, debriefing, Score-O-matic (its heads: `Menu/HeadsView.cs`), save prompt and
-   briefing, the end movies, F2's full saves, the original's mouse cursor (`Menu/MenuCursor.cs`,
+   intermission, debriefing, Score-O-matic (its heads: `menu/HeadsView.cpp`), save prompt and
+   briefing, the end movies, F2's full saves, the original's mouse cursor (`menu/MenuCursor.cpp`,
    `Window.SetCursor`), the `SEETHEWHOLEGAME` debug keys.
-10. 🟡 Fall, stream, bomber, snowboard sequences. The rides are done (see 6). The stream is done (`Stream/`; ports of
+10. 🟡 Fall, stream, bomber, snowboard sequences. The rides are done (see 6). The stream is done (`stream/`; ports of
     `stream.gd`, `stream_tube.gd`): the tube from Watcom's `rand()` (`--stream` uses seed 1, as the
     Godot reference test), Kurt's steering, drift and walls, the lights, the bonus, Bones' rescue,
     the Gunter tube and the planet, the fades. Unknown: the lights' blend (added). The fall is done
-    (`Fall/`; ports of `fall.gd`, `fall_missile.gd`): the intro in space, steering, the camera, the ground with the crawler's
+    (`fall/`; ports of `fall.gd`, `fall_missile.gd`): the intro in space, steering, the camera, the ground with the crawler's
     track and the haze (quads far below the camera), radars, missiles, pickups, Bones, the palette
     effects, the HUD; health and pickups go on to the level (`GameState.Carry`). Pickups are only
     tested under their chute, as the original (0x41275c, as fall.gd).
     Approximations: the radar's colours, the smoke trails.
-11. ✅ Enhanced look (`Renderer.Enhanced.cs`, `shaders/enhanced.hlsl`, `post.hlsl`, `depth.hlsl`):
+11. ✅ Enhanced look (`Renderer.Enhanced.cpp`, `shaders/enhanced.hlsl`, `post.hlsl`, `depth.hlsl`):
     filtered textures, sky, sprites and 2D screens, each arena lit from its level's sky (sun with
     shadows outdoors, hemisphere light, exposure, tone curve), point lights (muzzle flashes,
     explosions, fires), ambient occlusion, glow, haze, dithering; mipmapped, anisotropic textures;

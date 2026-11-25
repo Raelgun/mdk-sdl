@@ -2,12 +2,12 @@
 # Music, sky, animated textures, outlines, ropes, twisters and the cutscene camera, from --profile.
 # The Godot port (--level=3 --profile=4, with and without --at=-19,654,108 in the corridor CHMO_1):
 # one music track at -13dB after 4 s. Its _add_outlines builds 705 outlines for LEVEL3.
-# Run from the project folder after `dotnet build`: sh tests/visuals_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/visuals_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_visuals.bmp
 FAILED=0
 

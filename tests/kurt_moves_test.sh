@@ -11,12 +11,12 @@
 #   and 50 below the arena he dies;
 # - level 8: falling short of the walkway's edge (no side wall), he ends on its top (z -228), not
 #   2 below it as in the original (issue #30).
-# Run from the project folder after `dotnet build`: sh tests/kurt_moves_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/kurt_moves_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_kurt_moves.bmp
 FAILED=0
 

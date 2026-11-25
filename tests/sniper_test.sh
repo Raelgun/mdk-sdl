@@ -4,12 +4,12 @@
 # sniper grenade blows it up. The screenshot shows the scope: the dark SNIPERS1 frame around a lit
 # view. The Godot port, from the same spot (--level=3 --at=0,120,138.2,75.5 --delay=0.3
 # --sniper=1,9 --fire --profile=2): XG_1006 at 36 health after three bullets, as here with --fire.
-# Run from the project folder after `dotnet build`: sh tests/sniper_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/sniper_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_sniper.bmp
 SPOT=--at=0,120,150,75.5
 # Godot's comparison starts just above the floor.

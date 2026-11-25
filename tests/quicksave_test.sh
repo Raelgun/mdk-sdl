@@ -4,10 +4,10 @@
 # save, saving in sniper mode and the keys outside a level say so or do nothing; the pause menu
 # names the bound keys (a rebound key from settings.cfg too) and has Quick save and Quick load
 # items doing what the keys do (Quick load greyed out with no save). Saves go to a temporary user folder.
-# Run from the project folder after `dotnet build`: sh tests/quicksave_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/quicksave_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}
 SHOT=$OUT_DIR/mdk_quicksave.bmp
 MDK_USER_DIR=$OUT_DIR/mdk_quicksave_user

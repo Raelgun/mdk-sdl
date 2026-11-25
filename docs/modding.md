@@ -8,7 +8,7 @@ of any size and new meshes don't fit it, and a faithful mode should stay faithfu
 ## Where mods live
 
 ```
-mdk_sdl.exe
+mdk-sdl.exe
 mods/
   my-mod/                 one folder (or zip) per mod (names starting with "." are ignored)
     mod.txt               optional: name, author, version, description, priority

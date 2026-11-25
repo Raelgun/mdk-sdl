@@ -3,12 +3,12 @@
 # there, god survives --die, onehit kills a grunt with the chain gun at once, tp moves Kurt to an arena, save and load a full save, map loads
 # another level, kill and unknown commands answer; the game's own lines still print. Outside a
 # level (the menu, the stream, the fall) the game's commands work and the level's answer.
-# Run from the project folder after `dotnet build`: sh tests/console_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/console_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings and saves, not the player's.
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_console.bmp
 FAILED=0
 

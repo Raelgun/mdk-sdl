@@ -10,12 +10,12 @@
 #   XBN_BOMB at (121, 2394, -53).
 # - LEVEL6's cannon (XBGUN) of OLYM_4: Kurt lands on it and fires; it fires twice and flies him
 #   through the glass into COLYM_4 (if_player_on_me_low 0x458a59).
-# Run from the project folder after `dotnet build`: sh tests/rides_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/rides_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_rides.bmp
 FAILED=0
 

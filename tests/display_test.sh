@@ -3,10 +3,10 @@
 # backend draws the same frame, a hidden window ignores the display settings (its frame stays
 # 1280 x 960) and older settings files load. Linux and macOS have one backend each: only Vulkan
 # (SPIR-V builds) or Metal is tried there.
-# Run from the project folder after `dotnet build`: sh tests/display_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/display_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}
 MDK_USER_DIR=$OUT_DIR/mdk_display_user
 export MDK_USER_DIR
@@ -69,7 +69,8 @@ echo "$OUT" | grep -q "^--gpu=glide: d3d12, vulkan, metal or auto"; check "--gpu
 echo "$OUT" | grep -q "^GPU: "; check "--gpu=glide starts" $?
 
 # The program's, the look's and the display's lines at start.
-echo "$OUT" | grep -q "^MDK SDL [0-9].* | \.NET [0-9].* | SDL 3\."; check "build line" $?
+# The compiler ("clang 22.1.8") where the C# 1.x named its .NET runtime.
+echo "$OUT" | grep -q "^MDK SDL [0-9].* | [a-z]* [0-9].* | SDL 3\."; check "build line" $?
 echo "$OUT" | grep -q "^Look: Original, mods: none$"; check "look line" $?
 echo "$OUT" | grep -q "^Display: [0-9]*x[0-9]* @ .* Hz, window 1280x960 (hidden), render target 1280x960, swapchain .*, present mode "; check "display line" $?
 

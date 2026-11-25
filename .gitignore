@@ -1,8 +1,8 @@
-bin/
-obj/
+build/
 *.user
-.vs/
-shaders/compiled/
-publish/
-# Your own folders of the game data and the 1996 demo (src/Mdk.Formats/LocalPaths.cs)
-mdk_paths.cfg
+.vscode/
+android/.gradle/
+android/app/build/
+android/app/.cxx/
+android/build/
+android/local.properties

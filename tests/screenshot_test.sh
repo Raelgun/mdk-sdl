@@ -1,11 +1,11 @@
 #!/bin/sh
 # Smoke test: every level renders a frame that isn't one flat colour.
-# Run from the project folder after `dotnet build`: sh tests/screenshot_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/screenshot_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT=${TMPDIR:-/tmp}
 FAILED=0
 for LEVEL in 3 4 5 6 7 8; do

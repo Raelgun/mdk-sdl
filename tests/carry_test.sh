@@ -6,11 +6,11 @@
 # - LEVEL6's lift XTR_1000 (OLYM_8): Kurt rides it; his place in the view never jumps.
 # - LEVEL7's XD2: the walker is drawn where Kurt is.
 # - LEVEL7's XE: Kurt (and the view) is where the bomber is.
-# Run from the project folder after `dotnet build`: sh tests/carry_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/carry_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_carry.bmp
 FAILED=0
 

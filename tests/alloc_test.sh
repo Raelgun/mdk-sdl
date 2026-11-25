@@ -4,12 +4,12 @@
 # when they allocate more than MDK_ALLOC_MAX bytes a frame on average (512) or collect gen 1 or 2.
 # The scenes: LEVEL4 MEAT_5 standing (both looks, the enhanced one with 4x anti-aliasing), LEVEL7
 # walking and firing, sniper mode.
-# Run from the project folder after `dotnet build`: sh tests/alloc_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/alloc_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings and saves, not the player's.
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_alloc.bmp
 MAX=${MDK_ALLOC_MAX:-512}
 MEAT5="--level=4 --delay=0.5 --teleport=MEAT_5,-288,13559,-1989"

@@ -3,10 +3,10 @@
 # (2344 x 2156). The 2D screens (menu, briefing) fit whole with black bars, never cut: the bars'
 # rows are black, the picture's middle row reaches both edges (16:10) or stays between the bars.
 # Levels draw at those sizes.
-# Run from the project folder after `dotnet build`: sh tests/aspect_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/aspect_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT=${TMPDIR:-/tmp}/mdk_aspect
 MDK_USER_DIR=$OUT/user
 export MDK_USER_DIR

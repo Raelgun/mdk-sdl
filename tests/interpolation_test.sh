@@ -11,11 +11,11 @@
 #   pieces and the slime of a sniper grenade's kill, and the chain gun's sparks.
 # - Sniper mode, looking up: the zoom, the scope's tilt and the clip change every frame, not
 #   every 4th; the round cameras (the views at the top) every frame, not every 8th.
-# Run from the project folder after `dotnet build`: sh tests/interpolation_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/interpolation_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 SHOT=${TMPDIR:-/tmp}/mdk_interpolation.bmp
 FAILED=0
 

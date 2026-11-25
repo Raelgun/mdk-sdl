@@ -3,12 +3,12 @@
 # his first wall hit, Bones' rescue, the Gunter tube after LEVEL8 and Kurt's death in it.
 # The expected numbers come from the Godot port (game/stream/stream.gd, stream_tube.gd) run headless
 # at 60 fps with its tube's rand() replaced by Watcom's.
-# Run from the project folder after `dotnet build`: sh tests/stream_test.sh
+# Run from the project folder after `./build.sh linux-x64 mdk`: sh tests/stream_test.sh
 # No window: the game draws off screen and never takes the focus.
 export MDK_HIDDEN=1
 # Default settings, not the player's (their difficulty changes damage).
 export MDK_USER_DIR="$(mktemp -d)"
-MDK=src/Mdk.App/bin/Debug/net10.0/mdk_sdl
+MDK=${MDK:-build/linux-x64/mdk-sdl}
 OUT_DIR=${TMPDIR:-/tmp}
 SHOT=$OUT_DIR/mdk_stream.bmp
 FAILED=0
