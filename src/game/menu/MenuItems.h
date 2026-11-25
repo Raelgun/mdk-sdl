@@ -202,7 +202,8 @@ namespace Mdk::Game::Menu
         static constexpr float ConvergenceRate = 1.15f;
         // Enum.GetValues<Graphics>().Length.
         static constexpr int GraphicsCount = 2;
-        // The options' sounds (0x42bb6c): the OPTSONG loop on the music bus and OPTBUTT on each change.
+        // The options' sound (0x42bb6c): OPTBUTT on each change. Personal tweak: the options' own song
+        // (OPTSONG) doesn't play on top of the main menu's or the level's music.
         static constexpr const char* OptionSounds = "MISC/MDKSOUND.SNI";
         static constexpr std::array<int, 4> TouchOpacities{Flow::Settings::MinOpacity, 50, 75, Flow::Settings::MaxOpacity};
         static constexpr std::array<const char*, 3> FullscreenNames{"Windowed", "Fullscreen", "Exclusive"};
@@ -243,9 +244,7 @@ namespace Mdk::Game::Menu
         std::vector<std::shared_ptr<Entry>> _entries;
         std::shared_ptr<Engine::Audio::Sound> _click;
         float _clickGain;
-        std::shared_ptr<Engine::Audio::Sound> _song;
         std::shared_ptr<Engine::Audio::Sound> _change;
-        int _songVoice = 0;
         int _selected = -1;
         // The page's font (Layout): the big one or the small one.
         bool _bigFont = true;
@@ -287,7 +286,7 @@ namespace Mdk::Game::Menu
         static std::shared_ptr<Engine::Audio::Sound> SniSound(const Formats::Sni& sni, const std::string& name,
             Engine::Audio::Looping looping);
 
-        // A new page; the options' song plays on across their pages.
+        // A new page.
         void ClearPage();
 
         void Add(const std::shared_ptr<Entry>& entry);

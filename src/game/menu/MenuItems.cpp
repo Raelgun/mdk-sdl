@@ -99,7 +99,6 @@ namespace Mdk::Game::Menu
         }
 
         auto sounds = Formats::Sni::Load(path);
-        _song = SniSound(*sounds, "OPTSONG", Looping::Forever);
         _change = SniSound(*sounds, "OPTBUTT", Looping::Once);
     }
 
@@ -129,8 +128,6 @@ namespace Mdk::Game::Menu
 
     void MenuItems::Clear()
     {
-        _ui.Audio().Stop(_songVoice);
-        _songVoice = 0;
         ClearPage();
     }
 
@@ -498,8 +495,8 @@ namespace Mdk::Game::Menu
                 continue;
             }
 
+            // Personal tweak: hovering selects silently; the sound plays on the click only.
             _selected = static_cast<int>(i);
-            Click();
             return;
         }
     }
@@ -764,11 +761,6 @@ namespace Mdk::Game::Menu
         }
 
         AddItem("Back", back);
-        if (_songVoice == 0)
-        {
-            _songVoice = _ui.Play(_song, Bus::Music);
-        }
-
         Print();
     }
 
@@ -1006,7 +998,6 @@ namespace Mdk::Game::Menu
         ClearPage();
         _ui.ScanMods();
         auto& s = _ui.Settings();
-        AddTitle("Mods: enhanced look");
         for (const auto& mod : _ui.Mods->Mods)
         {
             auto name = static_cast<int>(mod.Name.size()) > MaxModName ? mod.Name.substr(0, MaxModName) : mod.Name;

@@ -80,7 +80,7 @@ namespace Mdk::Game::Menu
         _items = std::make_shared<MenuItems>(ui, _fonts);
         _video = std::make_shared<VideoPlayer>(ui);
         _slideshow = std::make_shared<Slideshow>(ui, *_video);
-        _video->Finished = [slideshow = _slideshow.get()] { slideshow->Start(); };
+        // Personal tweak: the slideshow is never started, so the menu stays on the video's last frame.
         auto options = Formats::Bni::Load(ui.Data()->PathOf(Archive));
 
         // MDKOPT: a 768-byte palette, then a 600 x 360 image.
@@ -351,12 +351,8 @@ namespace Mdk::Game::Menu
     void MainMenu::ShowOptions()
     {
         _page = Page::Other;
-        _ui.Audio().Stop(_songVoice);
-        _items->ShowOptions([this]
-        {
-            _songVoice = _ui.Play(_song, Bus::Music);
-            ShowMain();
-        });
+        // Personal tweak: MAINSONG keeps playing through the options (no OPTSONG), so nothing to stop or restart.
+        _items->ShowOptions([this] { ShowMain(); });
     }
 
     void MainMenu::ShowBetaLevels()

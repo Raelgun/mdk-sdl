@@ -226,7 +226,7 @@ namespace Mdk::Game::HdTextures
 
     ModInfo HdGenerator::Info(const std::string& model, int scale)
     {
-        return ModInfo{ModFolder, "HD textures (Real-ESRGAN)", "made on this computer", "", std::format("{}, {}x", model, scale), ModPriority};
+        return ModInfo{ModFolder, "HD textures", "made on this computer", "", std::format("{}, {}x", model, scale), ModPriority};
     }
 
     int HdGenerator::Migrate(const std::string& userFolder)
