@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <vector>
 
 #include <SDL3/SDL_keyboard.h>
@@ -240,6 +241,59 @@ namespace Mdk::Engine::Platform
 
     bool Input::Bind(Key key, const std::string& control)
     {
+        if (!IsControl(control))
+        {
+            return false;
+        }
+
+        Unbind(key);
+        return AddBinding(key, control);
+    }
+
+    bool Input::SetBindings(Key key, const std::vector<std::string>& controls)
+    {
+        std::vector<std::string> known;
+        std::copy_if(controls.begin(), controls.end(), std::back_inserter(known), IsControl);
+        if (!controls.empty() && known.empty())
+        {
+            return false;
+        }
+
+        ClearBinding(key);
+        for (const auto& control : known)
+        {
+            AddBinding(key, control);
+        }
+
+        return true;
+    }
+
+    void Input::ClearBinding(Key key)
+    {
+        Unbind(key);
+        if (auto wheel = WheelZoom(key))
+        {
+            _wheelZoom.erase(*wheel);
+        }
+    }
+
+    std::optional<MouseButton> Input::WheelZoom(Key key)
+    {
+        switch (key)
+        {
+            case Key::ZoomIn: return MouseButton::WheelUp;
+            case Key::ZoomOut: return MouseButton::WheelDown;
+            default: return std::nullopt;
+        }
+    }
+
+    bool Input::IsControl(const std::string& control)
+    {
+        return ParseButton(control).has_value() || SDL_GetScancodeFromName(control.c_str()) != SDL_SCANCODE_UNKNOWN;
+    }
+
+    bool Input::AddBinding(Key key, const std::string& control)
+    {
         auto button = ParseButton(control);
         SDL_Scancode scancode = !button ? SDL_GetScancodeFromName(control.c_str()) : SDL_SCANCODE_UNKNOWN;
         if (!button && scancode == SDL_SCANCODE_UNKNOWN)
@@ -247,7 +301,6 @@ namespace Mdk::Engine::Platform
             return false;
         }
 
-        Unbind(key);
         bool scope = IsScopeAction(key);
         if (button)
         {
@@ -316,15 +369,53 @@ namespace Mdk::Engine::Platform
 
     bool Input::BindPad(Key key, const std::string& control)
     {
-        auto button = GamepadMap::Parse(control);
-        if (!button || *button == PadButton::Start)
+        if (!IsPadControl(control))
         {
             return false;
         }
 
+        ClearPadBinding(key);
+        return AddPadBinding(key, control);
+    }
+
+    bool Input::SetPadBindings(Key key, const std::vector<std::string>& controls)
+    {
+        std::vector<std::string> known;
+        std::copy_if(controls.begin(), controls.end(), std::back_inserter(known), IsPadControl);
+        if (!controls.empty() && known.empty())
+        {
+            return false;
+        }
+
+        ClearPadBinding(key);
+        for (const auto& control : known)
+        {
+            AddPadBinding(key, control);
+        }
+
+        return true;
+    }
+
+    void Input::ClearPadBinding(Key key)
+    {
         for (auto bound : BoundTo(_padKeys, key))
         {
             _padKeys.Remove(bound);
+        }
+    }
+
+    bool Input::IsPadControl(const std::string& control)
+    {
+        auto button = GamepadMap::Parse(control);
+        return button && *button != PadButton::Start;
+    }
+
+    bool Input::AddPadBinding(Key key, const std::string& control)
+    {
+        auto button = GamepadMap::Parse(control);
+        if (!button || *button == PadButton::Start)
+        {
+            return false;
         }
 
         _padKeys[*button] = key;
@@ -355,6 +446,47 @@ namespace Mdk::Engine::Platform
         }
 
         return "-";
+    }
+
+    std::vector<std::string> Input::PadControls(Key key) const
+    {
+        auto buttons = BoundTo(_padKeys, key);
+        std::sort(buttons.begin(), buttons.end());
+        std::vector<std::string> names;
+        for (auto button : buttons)
+        {
+            names.push_back(GamepadMap::Name(button));
+        }
+
+        return names;
+    }
+
+    std::vector<std::string> Input::Controls(Key key) const
+    {
+        bool scope = IsScopeAction(key);
+        auto scancodes = BoundTo(scope ? _scopeKeys : _keys, key);
+        auto buttons = BoundTo(scope ? _scopeButtons : _buttonKeys, key);
+        auto wheel = WheelZoom(key);
+        if (wheel && _wheelZoom.contains(*wheel))
+        {
+            buttons.push_back(*wheel);
+        }
+
+        std::sort(scancodes.begin(), scancodes.end());
+        std::sort(buttons.begin(), buttons.end());
+        std::vector<std::string> names;
+        for (auto scancode : scancodes)
+        {
+            const char* name = SDL_GetScancodeName(scancode);
+            names.push_back(name != nullptr ? name : "");
+        }
+
+        for (auto button : buttons)
+        {
+            names.push_back(ButtonName(button));
+        }
+
+        return names;
     }
 
     std::string Input::Describe(Key key) const

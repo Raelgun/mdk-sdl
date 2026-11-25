@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 #include <SDL3/SDL_scancode.h>
 
@@ -152,6 +153,17 @@ namespace Mdk::Engine::Platform
         // its other bindings. Returns false for an unknown name.
         bool Bind(Key key, const std::string& control);
 
+        // Personal tweak: `key` exactly these controls: none clears it. Unknown names don't bind;
+        // with only those it keeps what it had (returns false).
+        bool SetBindings(Key key, const std::vector<std::string>& controls);
+
+        // Personal tweak: `key` has no controls, nor the wheel's zoom.
+        void ClearBinding(Key key);
+
+        // Personal tweak: a key or mouse button (as Bind) also holds `key`, which keeps its other
+        // bindings; another action of the same layer loses it.
+        bool AddBinding(Key key, const std::string& control);
+
         // Back to the default bindings.
         void ResetBindings();
 
@@ -159,11 +171,28 @@ namespace Mdk::Engine::Platform
         // buttons. Returns false for an unknown name, and for Start (pause).
         bool BindPad(Key key, const std::string& control);
 
+        // Personal tweak: `key` exactly these buttons, as SetBindings.
+        bool SetPadBindings(Key key, const std::vector<std::string>& controls);
+
+        // Personal tweak: `key` has no gamepad buttons.
+        void ClearPadBinding(Key key);
+
+        // Personal tweak: a gamepad button also holds `key`, which keeps its other buttons; another
+        // action loses it. False as BindPad.
+        bool AddPadBinding(Key key, const std::string& control);
+
         // Back to the gamepad's default buttons.
         void ResetPadBindings();
 
         // The name of a key's first gamepad button, or "-".
         std::string DescribePad(Key key) const;
+
+        // Personal tweak: the names of all a key's gamepad buttons, in a fixed order.
+        std::vector<std::string> PadControls(Key key) const;
+
+        // Personal tweak: the names of all a key's keys and mouse buttons (the wheel's zoom too), in
+        // a fixed order: rebinding reorders the tables.
+        std::vector<std::string> Controls(Key key) const;
 
         // The name of a key's first binding, or "-".
         std::string Describe(Key key) const;
@@ -229,6 +258,13 @@ namespace Mdk::Engine::Platform
 
         // "Always run" is Caps Lock's and the lock is on.
         bool CapsRuns() const;
+
+        // The wheel's direction that zooms by default, or none.
+        static std::optional<MouseButton> WheelZoom(Key key);
+
+        static bool IsControl(const std::string& control);
+
+        static bool IsPadControl(const std::string& control);
 
         // The actions only the scope uses: its bindings are a layer of their own, so a key can zoom
         // while sniping and do something else (walk) otherwise.

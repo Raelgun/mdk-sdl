@@ -6,6 +6,7 @@
 #include "core/Console.h"
 #include "core/Files.h"
 #include "engine/platform/Display.h"
+#include "engine/platform/GamepadMap.h"
 #include "engine/platform/Window.h"
 #include "engine/render/GpuBackend.h"
 #include "engine/render/Renderer.h"
@@ -181,11 +182,7 @@ namespace Mdk::Game::Menu
         {
             change(amount);
             _ui.ApplySettings();
-            for (const auto& option : _entries)
-            {
-                option->Text = option->Label ? option->Label() : option->Text;
-            }
-
+            Relabel();
             _ui.Play(_change);
         };
 
@@ -193,6 +190,14 @@ namespace Mdk::Game::Menu
         Add(entry);
 
         entry->Label = text;
+    }
+
+    void MenuItems::Relabel()
+    {
+        for (const auto& option : _entries)
+        {
+            option->Text = option->Label ? option->Label() : option->Text;
+        }
     }
 
     void MenuItems::Add(const std::shared_ptr<Entry>& entry)
@@ -293,6 +298,14 @@ namespace Mdk::Game::Menu
         // A copy: a press may show another page.
         auto selected = _entries[_selected];
         auto pointed = !Scrolls() && selected->Area.Contains(_ui.View->Pointer(input).X, _ui.View->Pointer(input).Y);
+        if (selected->Clear && (input.WasPressed(MenuKey::Delete) || input.WasPressed(MenuKey::Backspace)
+            || input.LastPadControl() == Engine::Platform::GamepadMap::Name(Engine::Platform::PadButton::West)))
+        {
+            Click();
+            selected->Clear();
+            return;
+        }
+
         if (input.WasPressed(MenuKey::Accept) || (input.WasClicked(Pointer::Left) && pointed))
         {
             Click();
@@ -306,6 +319,16 @@ namespace Mdk::Game::Menu
 
         if (!selected->Change)
         {
+            // Personal tweak: Left and Right go across the two columns.
+            if (input.WasPressed(MenuKey::Right))
+            {
+                Across(Column::Right);
+            }
+            else if (input.WasPressed(MenuKey::Left))
+            {
+                Across(Column::Left);
+            }
+
             return;
         }
 
@@ -341,17 +364,64 @@ namespace Mdk::Game::Menu
 
     void MenuItems::Move(int step)
     {
-        for (auto i = _selected + step; i >= 0 && i < static_cast<int>(_entries.size()); i += step)
+        if (_selected < 0)
         {
-            if (!_entries[i]->Selectable())
+            return;
+        }
+
+        const auto& current = *_entries[_selected];
+        auto column = current.Column == Column::Both ? Column::Left : current.Column;
+        auto best = -1;
+        auto bestDistance = 0;
+        for (size_t i = 0; i < _entries.size(); i++)
+        {
+            const auto& entry = *_entries[i];
+            auto distance = (entry.Row - current.Row) * step;
+            if (!entry.Selectable() || distance <= 0)
             {
                 continue;
             }
 
-            _selected = i;
+            if (best < 0 || distance < bestDistance || (distance == bestDistance && entry.Column == column))
+            {
+                best = static_cast<int>(i);
+                bestDistance = distance;
+            }
+        }
+
+        // Personal tweak: moving the highlight is silent; the sound plays on accept/click only.
+        if (best >= 0)
+        {
+            _selected = best;
             _reveal = true;
-            Click();
+        }
+    }
+
+    void MenuItems::Across(Column column)
+    {
+        const auto& current = *_entries[_selected];
+        if (current.Column == Column::Both || current.Column == column)
+        {
             return;
+        }
+
+        auto best = -1;
+        auto bestDistance = 0;
+        for (size_t i = 0; i < _entries.size(); i++)
+        {
+            const auto& entry = *_entries[i];
+            auto distance = Math::Abs(entry.Row - current.Row);
+            if (entry.Selectable() && entry.Column == column && (best < 0 || distance < bestDistance))
+            {
+                best = static_cast<int>(i);
+                bestDistance = distance;
+            }
+        }
+
+        if (best >= 0)
+        {
+            _selected = best;
+            _reveal = true;
         }
     }
 
@@ -416,7 +486,7 @@ namespace Mdk::Game::Menu
 
     int MenuItems::ClampScroll(int row) const
     {
-        return Math::Clamp(row, 0, Math::Max(static_cast<int>(_entries.size()) - _shownRows, 0));
+        return Math::Clamp(row, 0, Math::Max(_rows - _shownRows, 0));
     }
 
     void MenuItems::Hover(Vector2 point)
@@ -439,6 +509,46 @@ namespace Mdk::Game::Menu
         _ui.Play(_click, Bus::Effects, _clickGain);
     }
 
+    void MenuItems::AssignRows()
+    {
+        auto rows = 0;
+        auto right = -1;
+        for (const auto& entry : _entries)
+        {
+            if (entry->Column == Column::Both)
+            {
+                entry->Row = rows++;
+                right = -1;
+                continue;
+            }
+
+            if (right < 0)
+            {
+                right = rows;
+            }
+
+            entry->Row = entry->Column == Column::Left ? rows++ : right++;
+            rows = Math::Max(rows, right);
+        }
+
+        _rows = rows;
+    }
+
+    int MenuItems::WidthOf(Column column) const
+    {
+        auto& font = _bigFont ? *_fonts->Big : *_fonts->Small;
+        auto widest = 0;
+        for (const auto& e : _entries)
+        {
+            if (e->Column == column)
+            {
+                widest = Math::Max(widest, font.Width(Ascii(e->Text)));
+            }
+        }
+
+        return widest;
+    }
+
     void MenuItems::Layout()
     {
         if (_entries.empty())
@@ -446,22 +556,30 @@ namespace Mdk::Game::Menu
             return;
         }
 
+        AssignRows();
         auto enlargement = Enlargement();
-        auto entries = static_cast<int>(_entries.size());
-        auto scrollRow = _ui.Window().HasTouchScreen() ? ScrollRow(entries, FirstRow, enlargement) : 0.f;
-        _originalRow = scrollRow > 0.f ? Row : RowFor(entries);
-        auto row = _row = scrollRow > 0.f ? scrollRow : RowFor(entries, FirstRow, enlargement);
+        auto scrollRow = _ui.Window().HasTouchScreen() ? ScrollRow(_rows, FirstRow, enlargement) : 0.f;
+        _originalRow = scrollRow > 0.f ? Row : RowFor(_rows);
+        auto row = _row = scrollRow > 0.f ? scrollRow : RowFor(_rows, FirstRow, enlargement);
         _shownRows = scrollRow > 0.f ? ShownRows(row, FirstRow) : 0;
         Reveal();
         _textScale = row / _originalRow;
-        auto& font = UsesBigFont(_originalRow) ? *_fonts->Big : *_fonts->Small;
-        auto widestText = 0;
-        for (const auto& e : _entries)
+        auto columns = std::any_of(_entries.begin(), _entries.end(), [](const auto& e) { return e->Column != Column::Both; });
+
+        // Personal tweak: two columns take the small font and half the view each, whatever their texts:
+        // the page stays as it is while its bindings change.
+        _bigFont = !columns && UsesBigFont(_originalRow);
+
+        // An action with many controls still too wide: the page's texts shrink to fit, as the selected
+        // item grows to full size.
+        auto fullColumn = columns ? Math::Max(WidthOf(Column::Left), WidthOf(Column::Right)) * _textScale : 0.f;
+        auto widestColumn = (ScreenView::Size.X - ColumnGap) / 2.f;
+        if (fullColumn > widestColumn)
         {
-            widestText = Math::Max(widestText, font.Width(Ascii(e->Text)));
+            _textScale *= widestColumn / fullColumn;
         }
 
-        auto width = widestText * _textScale;
+        auto width = WidthOf(Column::Both) * _textScale;
 
         // A scrolling page's big font may be wider than the view: its texts shrink to fit beside the bar.
         auto widest = ScreenView::Size.X - ScrollBarWidth * 4.f;
@@ -472,12 +590,30 @@ namespace Mdk::Game::Menu
         }
 
         auto x = Alignment == Align::Left ? 0.f : (ScreenView::Size.X - width) / 2.f;
-        for (auto i = 0; i < entries; i++)
+        auto centre = ScreenView::Size.X / 2.f;
+        for (const auto& entry : _entries)
         {
             // A scrolling page's rows off the list have no area (not drawn, not hit).
-            auto shown = i - _scrollRow;
-            _entries[i]->Area = Scrolls() && (shown < 0 || shown >= _shownRows) ? RectangleF::Empty()
-                : RectangleF(x, RowTop(row, (Scrolls() ? shown : i) + FirstRow), width, row);
+            auto shown = entry->Row - _scrollRow;
+            if (Scrolls() && (shown < 0 || shown >= _shownRows))
+            {
+                entry->Area = RectangleF::Empty();
+                continue;
+            }
+
+            auto top = RowTop(row, (Scrolls() ? shown : entry->Row) + FirstRow);
+            switch (entry->Column)
+            {
+                case Column::Left:
+                    entry->Area = RectangleF(centre - ColumnGap / 2.f - widestColumn, top, widestColumn, row);
+                    break;
+                case Column::Right:
+                    entry->Area = RectangleF(centre + ColumnGap / 2.f, top, widestColumn, row);
+                    break;
+                default:
+                    entry->Area = RectangleF(x, top, width, row);
+                    break;
+            }
         }
     }
 
@@ -496,7 +632,8 @@ namespace Mdk::Game::Menu
         }
 
         _reveal = false;
-        _scrollRow = ClampScroll(Math::Clamp(_scrollRow, _selected - _shownRows + 1, _selected));
+        auto selected = _entries[_selected]->Row;
+        _scrollRow = ClampScroll(Math::Clamp(_scrollRow, selected - _shownRows + 1, selected));
     }
 
     float MenuItems::ScrollRow(int entries, int firstRow, float enlargement)
@@ -559,7 +696,7 @@ namespace Mdk::Game::Menu
 
         // A press may have just opened another page: its items have no rows yet.
         Layout();
-        auto& font = UsesBigFont(_originalRow) ? *_fonts->Big : *_fonts->Small;
+        auto& font = _bigFont ? *_fonts->Big : *_fonts->Small;
         auto baseline = MathF::Round(_row * Baseline);
         for (const auto& entry : _entries)
         {
@@ -569,7 +706,7 @@ namespace Mdk::Game::Menu
             }
 
             auto text = Ascii(entry->Text);
-            auto grow = entry->Grow * _textScale;
+            auto grow = (entry->Hint ? HintSize : entry->Grow) * _textScale;
             auto x = entry->Area.X + (entry->Area.Width - font.Width(text) * grow) / 2.f;
             auto alpha = entry->Disabled ? DisabledAlpha : 1.f;
             _ui.View->Text(font, text, MathF::Round(x), entry->Area.Y + baseline, grow, alpha);
@@ -589,7 +726,7 @@ namespace Mdk::Game::Menu
         auto height = _row * _shownRows;
         auto x = ScreenView::Size.X - ScrollBarWidth * 2.f;
         _ui.View->Fill(RectangleF(x, top, ScrollBarWidth, height), ScrollTrack);
-        auto share = height / static_cast<float>(_entries.size());
+        auto share = height / static_cast<float>(Math::Max(_rows, 1));
         _ui.View->Fill(RectangleF(x, top + share * _scrollRow, ScrollBarWidth, share * _shownRows), ScrollThumb);
     }
 
@@ -942,6 +1079,7 @@ namespace Mdk::Game::Menu
             [&s](int step) { s.MouseSensitivity = SensitivityStep(s.MouseSensitivity, step); });
         AddOption([&s] { return std::format("Invert mouse: {}", OnOff(s.InvertMouse)); },
             [&s](int) { s.InvertMouse = !s.InvertMouse; });
+        std::vector<std::shared_ptr<Entry>> bindings;
         for (const auto& [key, name] : Flow::Settings::Actions())
         {
             auto entry = std::make_shared<Entry>(BindingText(key, name), Kind::Item, nullptr, nullptr);
@@ -955,8 +1093,13 @@ namespace Mdk::Game::Menu
                 _armed = false;
                 self->Text = std::format("{}: press a key...", name);
             };
-            Add(entry);
+            entry->Label = [this, key, name] { return BindingText(key, name); };
+            entry->Clear = [this, key] { ChangeBindings([this, key] { _ui.Input().ClearBinding(key); }); };
+            bindings.push_back(entry);
         }
+
+        AddColumns(bindings);
+        AddHint("Press Enter to add a key, Del to clear");
 
         AddItem("Default keys", [this, back]
         {
@@ -975,6 +1118,7 @@ namespace Mdk::Game::Menu
             [&s](int step) { s.PadSensitivity = SensitivityStep(s.PadSensitivity, step); });
         AddOption([&s] { return std::format("Invert look: {}", OnOff(s.InvertPad)); },
             [&s](int) { s.InvertPad = !s.InvertPad; });
+        std::vector<std::shared_ptr<Entry>> bindings;
         for (const auto& [key, name] : Flow::Settings::PadActions())
         {
             auto entry = std::make_shared<Entry>(PadBindingText(key, name), Kind::Item, nullptr, nullptr);
@@ -988,8 +1132,13 @@ namespace Mdk::Game::Menu
                 _armed = false;
                 self->Text = std::format("{}: press a button...", name);
             };
-            Add(entry);
+            entry->Label = [this, key, name] { return PadBindingText(key, name); };
+            entry->Clear = [this, key] { ChangeBindings([this, key] { _ui.Input().ClearPadBinding(key); }); };
+            bindings.push_back(entry);
         }
+
+        AddColumns(bindings);
+        AddHint("Press A to add a button, X to clear");
 
         AddItem("Default buttons", [this, back]
         {
@@ -1052,6 +1201,32 @@ namespace Mdk::Game::Menu
         return TouchOpacities[Wrap((index >= 0 ? index : count - 1) + step, count)];
     }
 
+    void MenuItems::AddColumns(const std::vector<std::shared_ptr<Entry>>& entries)
+    {
+        auto half = (entries.size() + 1) / 2;
+        for (size_t i = 0; i < entries.size(); i++)
+        {
+            entries[i]->Column = i < half ? Column::Left : Column::Right;
+            Add(entries[i]);
+        }
+    }
+
+    void MenuItems::AddHint(const std::string& text)
+    {
+        auto entry = std::make_shared<Entry>(text, Kind::Title, nullptr, nullptr);
+        entry->Grow = 1.f;
+        entry->Hint = true;
+        Add(entry);
+    }
+
+    void MenuItems::ChangeBindings(const std::function<void()>& change)
+    {
+        change();
+        _ui.Settings().KeepBindings(_ui.Input());
+        _ui.ApplySettings();
+        Relabel();
+    }
+
     void MenuItems::WaitForControl(Engine::Platform::Input& input)
     {
         if (!_armed)
@@ -1079,8 +1254,8 @@ namespace Mdk::Game::Menu
 
         if (!input.WasPressed(MenuKey::Back))
         {
-            _ui.Settings().Bindings[key] = input.LastControl();
-            _ui.ApplySettings();
+            auto control = input.LastControl();
+            ChangeBindings([&input, key, control] { input.AddBinding(key, control); });
         }
 
         const auto& actions = Flow::Settings::Actions();
@@ -1097,10 +1272,9 @@ namespace Mdk::Game::Menu
             return;
         }
 
-        if (!button.empty() && input.BindPad(key, button))
+        if (!button.empty())
         {
-            _ui.Settings().PadBindings[key] = button;
-            _ui.ApplySettings();
+            ChangeBindings([&input, key, button] { input.AddPadBinding(key, button); });
         }
 
         const auto& actions = Flow::Settings::PadActions();
@@ -1111,12 +1285,25 @@ namespace Mdk::Game::Menu
 
     std::string MenuItems::BindingText(Key key, const std::string& name) const
     {
-        return std::format("{}: {}", name, _ui.Input().Describe(key));
+        return ControlsText(name, _ui.Input().Controls(key));
     }
 
     std::string MenuItems::PadBindingText(Key key, const std::string& name) const
     {
-        return std::format("{}: {}", name, _ui.Input().DescribePad(key));
+        return ControlsText(name, _ui.Input().PadControls(key));
+    }
+
+    std::string MenuItems::ControlsText(const std::string& name, const std::vector<std::string>& controls)
+    {
+        if (controls.empty())
+        {
+            return std::format("{}: -", name);
+        }
+
+        auto shown = std::min(static_cast<int>(controls.size()), MaxControlsShown);
+        auto more = static_cast<int>(controls.size()) - shown;
+        return std::format("{}: {}{}", name, Str::Join(", ", std::vector<std::string>(controls.begin(), controls.begin() + shown)),
+            more > 0 ? std::format(" +{}", more) : "");
     }
 
     float MenuItems::SensitivityStep(float value, int step)

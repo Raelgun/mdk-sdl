@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <string>
+#include <vector>
 
 #include <doctest.h>
 
@@ -26,6 +28,13 @@ namespace
         Input input;
         input.BeginFrame();
         return input;
+    }
+
+    using Names = std::vector<std::string>;
+
+    bool Has(const Names& names, const std::string& name)
+    {
+        return std::find(names.begin(), names.end(), name) != names.end();
     }
 }
 
@@ -135,7 +144,9 @@ TEST_CASE("InputTests.StartAndUnknownNamesDontBind")
         // Start pauses and goes back in the menus, whatever the bindings.
         auto input = NewInput();
         CHECK_FALSE(input.BindPad(Key::Jump, name));
-        CHECK(input.DescribePad(Key::Jump) == "A");
+        CHECK_FALSE(input.AddPadBinding(Key::Jump, name));
+        CHECK_FALSE(input.SetPadBindings(Key::Jump, {name}));
+        CHECK(input.PadControls(Key::Jump) == std::vector<std::string>{"A"});
     }
 }
 
@@ -360,6 +371,12 @@ TEST_CASE("InputTests.OnlyStartPausesFromTheGamepad")
     CHECK(input.IsDown(Key::Turbo));
     CHECK_FALSE(input.PausePressed());
 
+    input.ClearPadBinding(Key::Turbo);
+    input.BeginFrame();
+    input.SetPadButton(PadButton::East, Input::State::Up);
+    input.SetPadButton(PadButton::East, Input::State::Down);
+    CHECK_FALSE(input.PausePressed());
+
     // Start pauses, B held or not.
     input.BeginFrame();
     input.SetPadButton(PadButton::Start, Input::State::Down);
@@ -377,6 +394,93 @@ TEST_CASE("InputTests.TheProgramsBackPauses")
     CHECK(input.PausePressed());
     input.BeginFrame();
     CHECK_FALSE(input.PausePressed());
+}
+
+TEST_CASE("InputTests.AddedPadButtonKeepsTheOthers")
+{
+    // Personal tweak: the defaults stay beside it; the button leaves the action that had it.
+    auto input = NewInput();
+    CHECK(input.PadControls(Key::ItemNext) == Names{"Y", "RB", "D-pad right"});
+    CHECK(input.AddPadBinding(Key::ZoomIn, "RB"));
+    CHECK(input.PadControls(Key::ZoomIn) == Names{"RB", "D-pad up"});
+    CHECK(input.PadControls(Key::ItemNext) == Names{"Y", "D-pad right"});
+
+    input.SetPadButton(PadButton::RightShoulder, Input::State::Down);
+    CHECK(input.IsDown(Key::ZoomIn));
+    CHECK_FALSE(input.IsDown(Key::ItemNext));
+    input.SetPadButton(PadButton::RightShoulder, Input::State::Up);
+    input.SetPadButton(PadButton::DpadUp, Input::State::Down);
+    CHECK(input.IsDown(Key::ZoomIn));
+}
+
+TEST_CASE("InputTests.ClearedPadActionHasNoButtons")
+{
+    auto input = NewInput();
+    input.ClearPadBinding(Key::ItemNext);
+    CHECK(input.PadControls(Key::ItemNext).empty());
+    CHECK(input.DescribePad(Key::ItemNext) == "-");
+
+    input.SetPadButton(PadButton::North, Input::State::Down);
+    CHECK_FALSE(input.IsDown(Key::ItemNext));
+    input.ResetPadBindings();
+    CHECK(input.PadControls(Key::ItemNext).size() == 3);
+}
+
+TEST_CASE("InputTests.AddedKeyKeepsTheOthers")
+{
+    // Personal tweak: the defaults stay beside it, a mouse button too; the key leaves the action that had it.
+    auto input = NewInput();
+    CHECK(input.AddBinding(Key::Jump, "F"));
+    CHECK(input.AddBinding(Key::Jump, "Middle mouse"));
+    CHECK(input.Controls(Key::Jump) == Names{"F", "Space", "Middle mouse"});
+
+    CHECK(input.AddBinding(Key::Fire, "F"));
+    CHECK(input.Controls(Key::Jump) == Names{"Space", "Middle mouse"});
+    CHECK(Has(input.Controls(Key::Fire), "F"));
+    CHECK(Has(input.Controls(Key::Fire), "Left mouse"));
+    CHECK_FALSE(input.AddBinding(Key::Jump, "Keypad"));
+}
+
+TEST_CASE("InputTests.ClearedActionHasNoControls")
+{
+    auto input = NewInput();
+    input.ClearBinding(Key::Fire);
+    CHECK(input.Controls(Key::Fire).empty());
+    CHECK(input.Describe(Key::Fire) == "-");
+    input.ResetBindings();
+    CHECK(input.Controls(Key::Fire) == Names{"Left Ctrl", "Right Ctrl", "Left mouse"});
+}
+
+TEST_CASE("InputTests.TheWheelsZoomIsAControlToo")
+{
+    // Listed, cleared with the others, and it comes back by binding it.
+    auto input = NewInput();
+    CHECK(input.Controls(Key::ZoomIn) == Names{"=", "PageUp", "Wheel up"});
+
+    input.ClearBinding(Key::ZoomIn);
+    CHECK(input.Controls(Key::ZoomIn).empty());
+    input.Scoped = true;
+    input.AddWheel(WheelAway);
+    CHECK(input.ZoomWheel() == 0.0f);
+
+    input.ClearMouse();
+    CHECK(input.SetBindings(Key::ZoomIn, {"Wheel up"}));
+    CHECK(input.Controls(Key::ZoomIn) == Names{"Wheel up"});
+    input.AddWheel(WheelAway);
+    CHECK(input.ZoomWheel() == 1.0f);
+}
+
+TEST_CASE("InputTests.SetBindingsWithOnlyUnknownNamesChangeNothing")
+{
+    auto input = NewInput();
+    CHECK_FALSE(input.SetBindings(Key::Jump, {"Keypad"}));
+    CHECK(input.Controls(Key::Jump) == Names{"Space"});
+
+    // None clears; the unknown names of a list are skipped.
+    CHECK(input.SetBindings(Key::Jump, {}));
+    CHECK(input.Controls(Key::Jump).empty());
+    CHECK(input.SetBindings(Key::Jump, {"Keypad", "F"}));
+    CHECK(input.Controls(Key::Jump) == Names{"F"});
 }
 
 TEST_CASE("InputTests.NumberKeysPickRoundsInTheScopeAndItemsOnFoot")

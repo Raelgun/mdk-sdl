@@ -141,10 +141,16 @@ namespace Mdk::Game::Flow
         // The defaults, then the rebound actions (files without an action keep its default).
         void Bind(Engine::Platform::Input& input);
 
+        // Personal tweak: remembers the listed actions' controls in input: the ones that differ from
+        // the defaults (a control taken from another action changes both).
+        void KeepBindings(const Engine::Platform::Input& input);
+
     private:
         static constexpr const char* FileName = "settings.cfg";
         static constexpr const char* BindPrefix = "bind.";
         static constexpr const char* PadPrefix = "pad.";
+        // Personal tweak: between an action's controls (bind.ZoomIn=W|PageUp); none clears it.
+        static constexpr char ControlSeparator = '|';
         static constexpr const char* ModPrefix = "mod.";
         static constexpr const char* TouchPrefix = "touch.";
 

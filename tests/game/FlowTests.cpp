@@ -410,3 +410,61 @@ TEST_CASE("FlowTests.EndMovieFlash")
         CHECK(EndMovie::Flash(frame) == flash);
     }
 }
+
+TEST_CASE("FlowTests.SeveralAndNoControlsAreRemembered")
+{
+    // Personal tweak: what the menus changed comes back from the file, older single names too.
+    using Names = std::vector<std::string>;
+    Input input;
+    input.AddBinding(Key::ZoomIn, "W");
+    input.AddBinding(Key::Fire, "F");
+    input.ClearBinding(Key::Jump);
+    input.AddPadBinding(Key::ZoomIn, "RB");
+    input.ClearPadBinding(Key::Jump);
+    Settings settings;
+    settings.KeepBindings(input);
+
+    auto read = Settings::Parse(settings.Format());
+    CHECK(read.Bindings.At(Key::Jump) == "");
+    CHECK_FALSE(read.Bindings.ContainsKey(Key::Forward));
+    CHECK_FALSE(read.PadBindings.ContainsKey(Key::Fire));
+
+    Input again;
+    read.Bind(again);
+    for (const auto& [key, name] : Settings::Actions())
+    {
+        CAPTURE(name);
+        CHECK(input.Controls(key) == again.Controls(key));
+    }
+
+    for (const auto& [key, name] : Settings::PadActions())
+    {
+        CAPTURE(name);
+        CHECK(input.PadControls(key) == again.PadControls(key));
+    }
+
+    auto older = Settings::Parse("bind.Jump=F\npad.Jump=RB\n");
+    older.Bind(again);
+    CHECK(again.Controls(Key::Jump) == Names{"F"});
+    CHECK(again.PadControls(Key::Jump) == Names{"RB"});
+}
+
+TEST_CASE("FlowTests.DefaultControlsAreNotWritten")
+{
+    // Personal tweak: added and cleared back to the defaults' set, nothing stays in the file.
+    Input input;
+    input.ClearBinding(Key::Jump);
+    input.AddBinding(Key::Jump, "Space");
+    Settings settings;
+    settings.KeepBindings(input);
+    CHECK(settings.Bindings.Count() == 0);
+    CHECK(settings.PadBindings.Count() == 0);
+}
+
+TEST_CASE("FlowTests.EveryKeyHasAName")
+{
+    // The settings file and --press name the keys: the list must follow the enum to its last member.
+    auto settings = Settings::Parse("bind.Ammo1=F\nbind.Ammo6=G\n");
+    CHECK(settings.Bindings.At(Key::Ammo1) == "F");
+    CHECK(settings.Bindings.At(Key::Ammo6) == "G");
+}

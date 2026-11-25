@@ -126,11 +126,11 @@ namespace Mdk::Game::Menu
         void ShowOptions(std::function<void()> back);
 
         // The mouse, and the key bindings: choosing a binding waits for a key or a mouse
-        // button (Esc cancels).
+        // button to add (Esc cancels); Delete clears it.
         void ShowControls(std::function<void()> back);
 
-        // The gamepad's look, and its button bindings: choosing a binding waits for a button
-        // (a key cancels: B and Start are buttons too). The sticks and Start (pause) are fixed.
+        // The gamepad's look, and its button bindings: choosing a binding waits for a button to add
+        // (a key cancels: B and Start are buttons too); X clears it. The sticks and Start (pause) are fixed.
         void ShowGamepad(std::function<void()> back);
 
         // The on-screen controls: when they show (TouchButtons, a touch screen only), their
@@ -158,6 +158,10 @@ namespace Mdk::Game::Menu
     private:
         enum class Kind { Item, Title };
 
+        // Personal tweak: where an item stands across the page: a row of its own, or the left or right
+        // of two columns (the controls pages' bindings, as the original's controls screen).
+        enum class Column { Both, Left, Right };
+
         // What a binding waits for: a key or mouse button, or a gamepad button.
         enum class Device { Keyboard, Gamepad };
 
@@ -175,7 +179,12 @@ namespace Mdk::Game::Menu
         static constexpr float ScrollBarWidth = 4.f;
         static constexpr Vector4 ScrollTrack{1.f, 1.f, 1.f, 0.15f};
         static constexpr Vector4 ScrollThumb{1.f, 1.f, 1.f, 0.6f};
+        // Between the two columns (Column).
+        static constexpr float ColumnGap = 24.f;
+        static constexpr int MaxControlsShown = 3;
         static constexpr float Small = 0.65f;
+        // Personal tweak: a note is smaller than the rows it explains (Small).
+        static constexpr float HintSize = 0.5f;
         // 0.35 x 0.2 per tick.
         static constexpr float GrowRate = 0.07f * 30.f;
         static constexpr float DisabledAlpha = 0.5f;
@@ -210,12 +219,19 @@ namespace Mdk::Game::Menu
 
             std::string Text;
             MenuItems::Kind Kind;
+            MenuItems::Column Column = MenuItems::Column::Both;
+            // The row it stands in (Layout).
+            int Row = 0;
             std::function<void()> Press;
             // An option: changed by a step (+1 or -1).
             std::function<void(int)> Change;
             bool Disabled = false;
             // An option's label, made again when an option changes.
             std::function<std::string()> Label;
+            // Personal tweak: a binding, cleared by Delete, Backspace or the gamepad's X.
+            std::function<void()> Clear;
+            // Personal tweak: a note, not an item: smaller than the rows.
+            bool Hint = false;
             float Grow = Small;
             RectangleF Area;
 
@@ -231,6 +247,10 @@ namespace Mdk::Game::Menu
         std::shared_ptr<Engine::Audio::Sound> _change;
         int _songVoice = 0;
         int _selected = -1;
+        // The page's font (Layout): the big one or the small one.
+        bool _bigFont = true;
+        // The page's rows: a pair of columns' items share them (Layout).
+        int _rows = 0;
         // The controls page waits for a key, or a gamepad button, for this action (from the next
         // frame on).
         std::optional<Engine::Platform::Key> _waiting;
@@ -276,8 +296,15 @@ namespace Mdk::Game::Menu
 
         void HandleInput(float delta);
 
-        // The next selectable item up or down.
+        // The options' labels made again.
+        void Relabel();
+
+        // The selectable item in the nearest row up or down: in two columns, the same column's (from a
+        // whole row, the left one's).
         void Move(int step);
+
+        // Personal tweak: the other column's selectable item in the nearest row.
+        void Across(Column column);
 
         // A scrolling page's pointer: a drag scrolls by whole rows, a tap (released where it
         // didn't drag) selects and presses its item. Returns whether a tap pressed one.
@@ -291,6 +318,13 @@ namespace Mdk::Game::Menu
 
         // Rows on the view (0x4265c0).
         void Layout();
+
+        // Each item's row: one of its own, or shared by a pair of columns side by side (the right
+        // one's items from the left one's first row on).
+        void AssignRows();
+
+        // The widest text of a column's items (0 without any).
+        int WidthOf(Column column) const;
 
         // The selection changed by keys or a new page: a scrolling list shows it.
         void Reveal();
@@ -356,15 +390,30 @@ namespace Mdk::Game::Menu
         // The Touch page: a touch screen's, or the desktop's with --touch-layout (tests).
         bool HasTouchPage() const;
 
-        // The key or button pressed after the item was chosen becomes the binding.
+        // Personal tweak: the bindings in two columns, the first half on the left (the original's
+        // controls screen); a page of one column had no room for another binding.
+        void AddColumns(const std::vector<std::shared_ptr<Entry>>& entries);
+
+        // Personal tweak: a note below the bindings.
+        void AddHint(const std::string& text);
+
+        // Personal tweak: changes the bindings, remembers them and shows them all (a control taken from
+        // another action changes that one's too).
+        void ChangeBindings(const std::function<void()>& change);
+
+        // The key or button pressed after the item was chosen is added to the bindings.
         void WaitForControl(Engine::Platform::Input& input);
 
-        // A gamepad button binds (not Start: it stays pause); a key or mouse button cancels.
+        // A gamepad button is added (not Start: it stays pause); a key or mouse button cancels.
         void WaitForButton(Engine::Platform::Input& input, Engine::Platform::Key key);
 
         std::string BindingText(Engine::Platform::Key key, const std::string& name) const;
 
         std::string PadBindingText(Engine::Platform::Key key, const std::string& name) const;
+
+        // Personal tweak: an action and its controls, the first few and how many more (a column's
+        // width), "-" with none.
+        static std::string ControlsText(const std::string& name, const std::vector<std::string>& controls);
 
         static int Wrap(int value, int count) { return ((value % count) + count) % count; }
 

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <set>
 
 #include "core/Console.h"
 #include "core/EnumNames.h"
@@ -53,6 +54,44 @@ namespace Mdk::Game::Flow
 
             value = parsed;
             return true;
+        }
+
+        // The names between the separators, without empty ones.
+        std::vector<std::string> SplitControls(const std::string& text, char separator)
+        {
+            std::vector<std::string> controls;
+            size_t start = 0;
+            while (start <= text.size())
+            {
+                size_t end = std::min(text.find(separator, start), text.size());
+                if (end > start)
+                {
+                    controls.push_back(text.substr(start, end - start));
+                }
+
+                start = end + 1;
+            }
+
+            return controls;
+        }
+
+        // An action's controls, forgotten when they are its defaults.
+        void Keep(Dictionary<Key, std::string>& bindings, Key key, const std::vector<std::string>& controls,
+            const std::vector<std::string>& defaults, char separator)
+        {
+            if (std::set<std::string>(controls.begin(), controls.end()) == std::set<std::string>(defaults.begin(), defaults.end()))
+            {
+                bindings.Remove(key);
+                return;
+            }
+
+            std::string text;
+            for (const auto& control : controls)
+            {
+                text += (text.empty() ? "" : std::string(1, separator)) + control;
+            }
+
+            bindings[key] = text;
         }
 
         template <typename T, size_t N>
@@ -414,15 +453,29 @@ namespace Mdk::Game::Flow
     void Settings::Bind(Engine::Platform::Input& input)
     {
         input.ResetBindings();
-        for (const auto& [key, control] : Bindings)
+        for (const auto& [key, controls] : Bindings)
         {
-            input.Bind(key, control);
+            input.SetBindings(key, SplitControls(controls, ControlSeparator));
         }
 
         input.ResetPadBindings();
-        for (const auto& [key, control] : PadBindings)
+        for (const auto& [key, controls] : PadBindings)
         {
-            input.BindPad(key, control);
+            input.SetPadBindings(key, SplitControls(controls, ControlSeparator));
+        }
+    }
+
+    void Settings::KeepBindings(const Engine::Platform::Input& input)
+    {
+        Engine::Platform::Input defaults;
+        for (const auto& [key, name] : Actions())
+        {
+            Keep(Bindings, key, input.Controls(key), defaults.Controls(key), ControlSeparator);
+        }
+
+        for (const auto& [key, name] : PadActions())
+        {
+            Keep(PadBindings, key, input.PadControls(key), defaults.PadControls(key), ControlSeparator);
         }
     }
 }
