@@ -92,6 +92,31 @@ namespace Mdk::Game::Kurt
         // a roll to the right: mirrored for the left.
         static float Mirror(const Kurt& kurt) { return kurt.Current == Kurt::State::RollLeft ? -1.f : 1.f; }
 
+        // The frame of Kurt standing with the view tilted a share of the way to its limit (negative up,
+        // positive down), by that share of the animation, rounded down (0x4646a4, state 0x324). The
+        // original holds the look on a key and the tilt returns on release, so it shows them over any
+        // animation; here the mouse's tilt stays, so only standing. Frame 0 is the plain stance: none,
+        // the standing animation plays on (K_LOOKD's frame 0 is oversized).
+        static std::optional<std::pair<std::string, int>> LookPose(float share, int upFrames, int downFrames);
+
+        // When Kurt shows the look's frames: standing; and a look begun in a landing ends its frames,
+        // as walking does. A level drops him in from just above its floor: until he's down, any look
+        // shows (else the level's first look waits a second for K_FALL and K_LAND to end).
+        class Looks
+        {
+        public:
+            // Whether a frame of Kurt in state, on a floor or not, his look (degrees) there, shows it.
+            bool Update(Kurt::State state, bool onFloor, float look);
+
+        private:
+            // The look moved this far from where the landing began (degrees).
+            static constexpr float Moved = 5.f;
+            // He's been on a floor, past the level's first landing.
+            bool _down = false;
+            // The look as of the last frame not of a landing.
+            float _before = 0;
+        };
+
     private:
         // Kurt's frames are drawn this many pixels above his feet.
         static constexpr int FeetOffset = 101;
@@ -122,6 +147,9 @@ namespace Mdk::Game::Kurt
         // The 1996 demo's frames: the helmet (played backwards when it comes off), backing up.
         static constexpr const char* Helmet = "K_HELM";
         static constexpr const char* BackUp = "K_BCKUP";
+        // Kurt seen from below and from above as the view tilts (0x4646a4, state 0x324).
+        static constexpr const char* LookUp = "K_LOOKU";
+        static constexpr const char* LookDown = "K_LOOKD";
 
         enum class Repeat { Once, Loop };
 
@@ -132,6 +160,9 @@ namespace Mdk::Game::Kurt
         };
 
         static const Mdk::Dictionary<Kurt::State, StateAnimation>& Animations();
+
+        // The animations Kurt is drawn with from TRAVSPRT.BNI (each once).
+        static std::vector<std::string> OwnAnimations();
 
         // Where a frame goes: the feet, and the world vectors of one sprite pixel right and up.
         struct Quad
@@ -160,6 +191,8 @@ namespace Mdk::Game::Kurt
         int _mesh = 0;
         int _muzzleMesh = 0;
         std::map<std::pair<std::string, int>, int> _textures;
+        Looks _looks;
+        bool _looking = false;
         // Frames from the level's archives (the board's K_SURF and K_SURFJ).
         std::unordered_map<std::string, std::shared_ptr<Formats::SpriteAnimation>> _extra;
 

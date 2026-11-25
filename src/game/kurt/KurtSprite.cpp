@@ -74,6 +74,17 @@ namespace Mdk::Game::Kurt
     // The animations Kurt is drawn with: TRAVSPRT.BNI's, then the levels' (the HD textures' export).
     std::vector<std::string> KurtSprite::Drawn()
     {
+        std::vector<std::string> names = OwnAnimations();
+        for (const std::string& name : LevelAnimations())
+        {
+            AddDistinct(names, name);
+        }
+
+        return names;
+    }
+
+    std::vector<std::string> KurtSprite::OwnAnimations()
+    {
         std::vector<std::string> names;
         for (const auto& [state, animation] : Animations())
         {
@@ -83,11 +94,8 @@ namespace Mdk::Game::Kurt
         AddDistinct(names, ChuteSway);
         AddDistinct(names, MuzzleFlash);
         AddDistinct(names, BackUp);
-        for (const std::string& name : LevelAnimations())
-        {
-            AddDistinct(names, name);
-        }
-
+        AddDistinct(names, LookUp);
+        AddDistinct(names, LookDown);
         return names;
     }
 
@@ -98,17 +106,8 @@ namespace Mdk::Game::Kurt
         _palette = renderer.CreatePalette(_colours->Rgba);
         _mesh = renderer.CreateDynamicMesh(FrameVertices);
         _muzzleMesh = renderer.CreateDynamicMesh(QuadVertices);
-        std::vector<std::string> names;
-        for (const auto& [state, animation] : Animations())
-        {
-            AddDistinct(names, animation.Name);
-        }
-
-        AddDistinct(names, ChuteSway);
-        AddDistinct(names, MuzzleFlash);
-        AddDistinct(names, BackUp);
         std::vector<std::shared_ptr<Formats::SpriteAnimation>> animations;
-        for (const std::string& name : names)
+        for (const std::string& name : OwnAnimations())
         {
             if (_sprites->Has(name))
             {
@@ -232,6 +231,7 @@ namespace Mdk::Game::Kurt
 
         float pixel = 2.f * depth * MathF::Tan(DegreesToRadians(fieldOfView) / 2.f) / ViewHeight;
         Vector3 right = Vector3::Normalize(Vector3::Cross(forward, up));
+        _looking = _looks.Update(kurt.Current, kurt.OnFloor, kurt.Look);
         auto [name, frame] = Pick(kurt);
         Quad quad{feet, right * (pixel * Mirror(kurt)), up * pixel};
         float rise = FeetRise / pixel;
@@ -340,6 +340,14 @@ namespace Mdk::Game::Kurt
             return {ChuteOpening, ChuteClosedFrame};
         }
 
+        if (_looking)
+        {
+            if (auto look = LookPose(kurt.LookShare, FrameCount(LookUp), FrameCount(LookDown)))
+            {
+                return *look;
+            }
+        }
+
         const StateAnimation& animation = Animations().At(kurt.Current);
         std::string name = animation.Name;
         Repeat repeat = animation.Repeat;
@@ -359,6 +367,27 @@ namespace Mdk::Game::Kurt
 
         frame = repeat == Repeat::Loop ? ((frame % count) + count) % count : Math::Clamp(frame, 0, count - 1);
         return {name, kurt.Current == Kurt::State::HelmetOff ? count - 1 - frame : frame};
+    }
+
+    std::optional<std::pair<std::string, int>> KurtSprite::LookPose(float share, int upFrames, int downFrames)
+    {
+        const char* name = share < 0.f ? LookUp : LookDown;
+        int count = share < 0.f ? upFrames : downFrames;
+        int frame = ToInt(MathF::Min(MathF::Abs(share), 1.f) * (count - 1));
+        return frame > 0 ? std::make_optional(std::make_pair(std::string(name), frame)) : std::nullopt;
+    }
+
+    bool KurtSprite::Looks::Update(Kurt::State state, bool onFloor, float look)
+    {
+        bool landing = state == Kurt::State::Land;
+        if (!landing)
+        {
+            _before = look;
+            _down |= onFloor;
+        }
+
+        return state == Kurt::State::Still || state == Kurt::State::Idle || (state == Kurt::State::Fall && !_down)
+            || (landing && (!_down || MathF::Abs(look - _before) > Moved));
     }
 
     int KurtSprite::Texture(const std::string& name, int frame, const Formats::Texture& image)

@@ -54,7 +54,15 @@ namespace Mdk::Game::Kurt
         // pivot and roll alpha of the way between the last two steps', the mouse's look as it is
         // now. (The camera's clearance moved Kurt, not the camera: it's where his feet put it.) The
         // next step places it anew.
-        void Blend(const Kurt& kurt, Vector3 feet, float yaw, float alpha);
+        void Blend(Kurt& kurt, Vector3 feet, float yaw, float alpha);
+
+        // The look as a share of the way from the auto pitch to the look's limit on its side
+        // (negative up, positive down; 0x4646a4, state 0x324).
+        static float LookShare(float look, float autoPitch)
+        {
+            float limit = look < 0.f ? LookUpLimit - autoPitch : LookDownLimit - autoPitch;
+            return look != 0.f && look * limit > 0.f ? MathF::Abs(look / limit) * (look < 0.f ? -1.f : 1.f) : 0.f;
+        }
 
         // One step of the climb: eased towards the rise; going the other way it also comes
         // back by 0.02 per tick, without passing the rise.

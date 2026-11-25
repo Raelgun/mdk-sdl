@@ -1,9 +1,11 @@
 #include <doctest.h>
 
+#include "Asserts.h"
 #include "engine/audio/AudioDevice.h"
 #include "game/Angles.h"
 #include "game/audio/SoundMixer.h"
 #include "game/collision/ArenaSpace.h"
+#include "game/kurt/FollowCamera.h"
 #include "game/kurt/Kurt.h"
 #include "game/kurt/KurtSprite.h"
 
@@ -143,4 +145,70 @@ TEST_CASE("KurtSpriteTests.CloseUpStaysInFront")
     auto nearer = KurtSprite::Nearer(1.f, std::nullopt);
     CHECK(nearer >= 0.1f);
     CHECK(nearer <= 1.f);
+}
+
+TEST_CASE("KurtSpriteTests.TheViewsTiltPicksTheLookFrame")
+{
+    const std::tuple<float, const char*, int> data[] = {
+        // Level, and up to the first frame's share: the standing animation.
+        {0.f, "", 0}, {0.05f, "", 0}, {-0.15f, "", 0},
+        // K_LOOKD's 12 frames, K_LOOKU's 6, rounded down.
+        {0.1f, "K_LOOKD", 1}, {0.5f, "K_LOOKD", 5}, {1.f, "K_LOOKD", 11}, {-0.5f, "K_LOOKU", 2}, {-1.f, "K_LOOKU", 5},
+        // The automatic pitch alone can go past the limit.
+        {1.5f, "K_LOOKD", 11},
+    };
+    for (const auto& [share, name, frame] : data)
+    {
+        CAPTURE(share);
+        auto pose = KurtSprite::LookPose(share, 6, 12);
+        CHECK((pose ? pose->first : std::string()) == name);
+        CHECK((pose ? pose->second : 0) == frame);
+    }
+}
+
+TEST_CASE("KurtSpriteTests.NoLookFramesInTheDataMeansTheStandingAnimation")
+{
+    CHECK_FALSE(KurtSprite::LookPose(1.f, 0, 0).has_value());
+    CHECK_FALSE(KurtSprite::LookPose(-1.f, 0, 0).has_value());
+}
+
+// A level's first look was a second late: it drops Kurt in from just above its floor.
+TEST_CASE("KurtSpriteTests.ALooksShownAtOnceAsALevelStarts")
+{
+    KurtSprite::Looks looks;
+
+    CHECK(looks.Update(KurtState::Still, false, 0.f));
+    CHECK(looks.Update(KurtState::Fall, false, 20.f));
+    CHECK(looks.Update(KurtState::Land, true, 20.f));
+    CHECK(looks.Update(KurtState::Land, true, 60.f));
+    CHECK(looks.Update(KurtState::Still, true, 60.f));
+    // Only as it starts: later falls and landings play.
+    CHECK_FALSE(looks.Update(KurtState::Jump, false, 60.f));
+    CHECK_FALSE(looks.Update(KurtState::Fall, false, 60.f));
+    CHECK_FALSE(looks.Update(KurtState::Land, true, 60.f));
+}
+
+TEST_CASE("KurtSpriteTests.ALookBegunInALandingEndsIt")
+{
+    KurtSprite::Looks looks;
+    looks.Update(KurtState::Run, true, 0.f);
+    looks.Update(KurtState::Fall, false, 10.f);
+
+    // Looking around in the air, or a little, doesn't.
+    CHECK_FALSE(looks.Update(KurtState::Land, true, 10.f));
+    CHECK_FALSE(looks.Update(KurtState::Land, true, 13.f));
+    CHECK(looks.Update(KurtState::Land, true, 30.f));
+    CHECK(looks.Update(KurtState::Still, true, 30.f));
+    CHECK_FALSE(looks.Update(KurtState::Run, true, 30.f));
+}
+
+TEST_CASE("KurtSpriteTests.TheLookIsAShareOfTheWayToItsLimit")
+{
+    const std::tuple<float, float, float> data[] = {
+        {0.f, 4.f, 0.f}, {43.f, 4.f, 0.5f}, {86.f, 4.f, 1.f}, {-32.f, 4.f, -0.5f}, {-64.f, 4.f, -1.f}};
+    for (auto [look, autoPitch, share] : data)
+    {
+        CAPTURE(look);
+        CHECK_PRECISION(share, Mdk::Game::Kurt::FollowCamera::LookShare(look, autoPitch), 3);
+    }
 }

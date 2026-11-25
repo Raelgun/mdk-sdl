@@ -76,6 +76,11 @@ namespace Mdk::Game::Kurt
         bool OnFloor = false;
         bool ChuteOpen = false;
         State Current = State::Still;
+        // The mouse's look as a share of the way to its limit (negative up, positive down): the frame
+        // he stands in (KurtSprite::LookPose). Set by the follow camera.
+        float LookShare = 0;
+        // The mouse's look itself (degrees, positive down). Set by the follow camera.
+        float Look = 0;
         // The chute closed in the air this tick: K_CHUTE's closing frame shows once.
         bool ChuteClosing = false;
         // The solid object boxes of Kurt's arena within a region (set by the scripts runtime).

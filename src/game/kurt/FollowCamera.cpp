@@ -14,6 +14,7 @@ namespace Mdk::Game::Kurt
         if (kurt.TopDownHeight.has_value())
         {
             LookDown(kurt, *kurt.TopDownHeight);
+            kurt.LookShare = 0.f;
             return;
         }
 
@@ -43,6 +44,8 @@ namespace Mdk::Game::Kurt
         float autoPitch = _arenaPitch + _airPitch - ClimbPitch * _climb + kurt.CameraTilt;
         _lookOffset = ClampLook(_lookOffset, autoPitch);
         float pitch = ViewPitch(autoPitch + _lookOffset);
+        kurt.Look = _lookOffset;
+        kurt.LookShare = LookShare(_lookOffset, autoPitch);
         Vector3 facing = kurt.Facing();
         Position = Point(kurt.Feet, facing, pitch, kurt.CameraPivot);
         if (_space != nullptr && !kurt.Sniping && !kurt.Frozen && kurt.Current != Kurt::State::Dead)
@@ -90,7 +93,7 @@ namespace Mdk::Game::Kurt
     // yaw), its pitch, pivot and roll alpha of the way between
     // the last two steps', the mouse's look as it is now. (The camera's clearance moved Kurt, not
     // the camera: it's where his feet put it.) The next step places it anew.
-    void FollowCamera::Blend(const Kurt& kurt, Vector3 feet, float yaw, float alpha)
+    void FollowCamera::Blend(Kurt& kurt, Vector3 feet, float yaw, float alpha)
     {
         float yawRadians = DegreesToRadians(yaw);
         Vector3 facing(MathF::Cos(yawRadians), MathF::Sin(yawRadians), 0.f);
@@ -109,7 +112,10 @@ namespace Mdk::Game::Kurt
         }
 
         const Aim& from = *_previousAim;
-        float pitch = ViewPitch(FrameBlend::Lerp(from.Pitch, _aim.Pitch, alpha) + _lookOffset);
+        float autoPitch = FrameBlend::Lerp(from.Pitch, _aim.Pitch, alpha);
+        float pitch = ViewPitch(autoPitch + _lookOffset);
+        kurt.Look = _lookOffset;
+        kurt.LookShare = LookShare(_lookOffset, autoPitch);
         Position = Point(feet, facing, pitch, FrameBlend::Lerp(from.Pivot, _aim.Pivot, alpha));
         Orient(facing, pitch);
         Turn(ShakeOffset * DegreesToRadians(FieldOfView) / ViewHeight, DegreesToRadians(FrameBlend::Lerp(from.Roll, _aim.Roll, alpha)));
