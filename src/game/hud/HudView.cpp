@@ -23,7 +23,7 @@ namespace Mdk::Game::Hud
     using Engine::Render::Renderer;
 
     HudView::HudView(Renderer& renderer, Formats::Bni& sprites, std::shared_ptr<Formats::Palette> palette,
-        std::shared_ptr<Formats::Fti> fti, const std::shared_ptr<Mods::ModImages>& mods)
+        std::shared_ptr<Formats::Fti> fti, const std::shared_ptr<Mods::ModImages>& mods, const std::shared_ptr<Mods::ModImages>& wideMods)
         : _renderer(renderer)
     {
         _palette = renderer.CreatePalette(palette->Rgba);
@@ -52,7 +52,7 @@ namespace Mdk::Game::Hud
         auto big = std::make_shared<FontView>(renderer, Formats::Font::Parse(fti->GetBytes(FontView::Big), FontSpace::Big), *system, mods, FontView::Big);
         auto small = std::make_shared<FontView>(renderer, Formats::Font::Parse(fti->GetBytes(FontView::Small), FontSpace::Small), *system, mods, FontView::Small);
         Messages = std::make_shared<Hud::Messages>(fti, big, small);
-        Sniper = std::make_shared<SniperOverlay>(renderer, sprites, palette, _palette, mods);
+        Sniper = std::make_shared<SniperOverlay>(renderer, sprites, palette, _palette, mods, wideMods);
         _bomber = std::make_shared<BomberOverlay>(renderer, sprites, _palette, big, palette.get(), mods);
     }
 

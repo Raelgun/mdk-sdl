@@ -76,7 +76,22 @@ namespace Mdk::Game::Hud
 
         // Sniper mode's screen; `mods`' images replace its own (CanvasImages).
         SniperOverlay(Engine::Render::Renderer& renderer, Formats::Bni& sprites, std::shared_ptr<Formats::Palette> palette,
-            int paletteTexture, const std::shared_ptr<Mods::ModImages>& mods = nullptr);
+            int paletteTexture, const std::shared_ptr<Mods::ModImages>& mods = nullptr,
+            const std::shared_ptr<Mods::ModImages>& wideMods = nullptr);
+
+        // A strip of the wide frame: the canvas span and the image's span (from 0 to 1 across the image).
+        struct Strip
+        {
+            float From = 0;
+            float To = 0;
+            float U0 = 0;
+            float U1 = 0;
+        };
+
+        // Where the wide frame's strips go on a canvas of canvasWidth when the 640 x 480 screen leaves
+        // left units free on each side: the image as high as the canvas and centred, so its middle lines
+        // up with the screen; wider canvases than the image keep black beyond it.
+        static std::vector<Strip> WideStrips(float canvasWidth, float left, float imageAspect);
 
         // The screen's 2D images by their names in mods (CanvasImages; the exports).
         static std::vector<std::pair<std::string, std::shared_ptr<Formats::Texture>>> Images(Formats::Bni& sprites);
@@ -159,6 +174,8 @@ namespace Mdk::Game::Hud
         // The images' names in TRAVSPRT.BNI (the frame and mask: SniperScreen's).
         static constexpr const char* FrameImage = "SNIPERS1";
         static constexpr const char* MaskImage = "SNIPERS2";
+        // A mod-only image: the frame continued to the sides for wide windows (docs/modding.md).
+        static constexpr const char* WideImage = "SNIPERS1_WIDE";
         static constexpr const char* Cross = "CROSS";
         static constexpr const char* GaugeImage = "SNIP_RNG";
         static constexpr const char* WeaponImage = "SNIP_WEP";
@@ -172,6 +189,8 @@ namespace Mdk::Game::Hud
         std::shared_ptr<Formats::Palette> _colours;
         std::shared_ptr<Mods::ModImages> _mods;
         Image _frame;
+        // A mod's wide frame (WideImage), or none; its size is the index texture's, in pixels.
+        std::optional<Image> _wide;
         Image _mask;
         Image _cross;
         Image _gauge;
@@ -188,6 +207,15 @@ namespace Mdk::Game::Hud
         bool _target = false;
 
         Image Load(const std::string& name, const Formats::Texture& texture, Vector2 hotspot);
+
+        // A mod's WideImage (it has no original), in both looks: the original look draws an index
+        // texture, the image fitted to the screen's palette on its own pixel grid (PaletteFit); the
+        // enhanced look replaces that with the full-colour image. `mods` are the mods' images even in
+        // the original look, which otherwise has none.
+        std::optional<Image> LoadWide(Mods::ModImages* mods);
+
+        // A mod's wide frame in the free sides, over the black (the original screen stays as it is).
+        void DrawWide(float canvasWidth, float left);
 
         // The frame without the view's rectangle, but for its edge under the mask: filtered (the
         // enhanced look), the frame's and the mask's edges both fade there and would let the scene through

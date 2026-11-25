@@ -85,7 +85,8 @@ namespace Mdk::Game::Hud
 
         // The HUD; `mods`' images replace its own (CanvasImages).
         HudView(Engine::Render::Renderer& renderer, Formats::Bni& sprites, std::shared_ptr<Formats::Palette> palette,
-            std::shared_ptr<Formats::Fti> fti, const std::shared_ptr<Mods::ModImages>& mods = nullptr);
+            std::shared_ptr<Formats::Fti> fti, const std::shared_ptr<Mods::ModImages>& mods = nullptr,
+            const std::shared_ptr<Mods::ModImages>& wideMods = nullptr);
 
         // The HUD's 2D images by their names in mods (CanvasImages; the exports).
         static std::vector<std::pair<std::string, std::shared_ptr<Formats::Texture>>> Images(Formats::Bni& sprites);

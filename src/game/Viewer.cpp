@@ -234,7 +234,8 @@ namespace Mdk::Game
         _scripts->GameFinished = [this] { _next = Event::GameFinished; };
 
         // The HUD; pickups show their names (0x46c448).
-        _hud = std::make_shared<Hud::HudView>(renderer, *sprites, level.Dti->Palette, ui.Fti, mods);
+        // The original look has no mod images, but for the scope's wide frame: an opt-in extra that fits it to the palette.
+        _hud = std::make_shared<Hud::HudView>(renderer, *sprites, level.Dti->Palette, ui.Fti, mods, mods != nullptr ? mods : ui.MenuImages());
         progress.Report(Loaded::Scripts);
         _scripts->Messages = _hud->Messages;
         CarryFromFall(state);

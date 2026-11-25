@@ -19,15 +19,21 @@ namespace Mdk::Game::Fall
     //
     //   track rows from R = round(A - 33.75):   ┌──┐  16 + 2j/3 texels each side of 512 (row R + j)
     //                                          ┌┘  └┐ 32 from 24 rows on
+    // Personal tweak: a mod's wider ground (LEVELn_WIDE.png, the original centred in it) has its centre
+    // column at the middle of its width, so it covers the sides of a wide window from the start.
     class FallGround
     {
     public:
+        // The original's size; a wide ground is as high, and wider.
         static constexpr int Size = 1024;
         // The camera height at which one texel is one pixel.
         static constexpr float UnitHeight = 5280.f;
 
         // The ground with the track as written so far.
         std::vector<byte> Indices;
+
+        // The ground's width in texels (Size, or a wide ground's).
+        int Width = Size;
 
         FallGround(const Formats::Texture& ground, std::shared_ptr<Formats::Texture> pod);
 
@@ -41,14 +47,16 @@ namespace Mdk::Game::Fall
         bool UpdateTrack(float centreRow);
 
         // The part of the view (view pixels, centred across, 0-360 at 4:3, taller on a narrower
-        // screen) the texture covers, and its texels; empty when the view is off the texture.
-        static std::pair<RectangleF, RectangleF> Visible(Vector3 camera, float centreRow, RectangleF view);
+        // screen) the texture (groundWidth texels wide: a mod's wider ground, the original centred in it)
+        // covers, and its texels; empty when the view is off the texture.
+        static std::pair<RectangleF, RectangleF> Visible(Vector3 camera, float centreRow, RectangleF view, int groundWidth = Size);
 
         // The minecrawler on the screen: its centre (at texel (512, A)) and its scale.
         static std::pair<Vector2, float> Crawler(Vector3 camera, float width);
 
     private:
-        static constexpr float CentreColumn = 512.f;
+        static float CentreColumn(int width) { return width / 2.f; }
+
         static constexpr float Parallax = 0.36f;
         static constexpr float StartRow = 824.f;
         static constexpr float RowsOverFall = 624.f;

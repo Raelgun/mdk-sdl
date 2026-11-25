@@ -6,6 +6,8 @@
 #include "formats/Fall3d.h"
 #include "game/Angles.h"
 #include "game/kurt/FollowCamera.h"
+#include "game/mods/ModImages.h"
+#include "game/mods/PaletteFit.h"
 
 namespace Mdk::Game::Fall
 {
@@ -36,14 +38,15 @@ namespace Mdk::Game::Fall
     }
 
     FallView::FallView(Engine::Render::Renderer& renderer, std::shared_ptr<Formats::Bni> bni, std::shared_ptr<Formats::TextureArchive> mti, int index,
-        std::shared_ptr<Formats::Fti> fti, std::shared_ptr<Mods::ModImages> mods)
+        std::shared_ptr<Formats::Fti> fti, std::shared_ptr<Mods::ModImages> mods, std::shared_ptr<Mods::ModImages> wideMods)
         : _renderer(renderer), _index(index)
     {
         auto n = index + 1;
         auto palette = PaletteOf(*bni, std::format("FALLP{}", n));
         _effects = std::make_shared<FallPalette>(std::vector<byte>(palette->Rgba.begin(), palette->Rgba.end()));
         _palette = renderer.CreatePalette(palette->Rgba);
-        _spacePalette = renderer.CreatePalette(PaletteOf(*bni, "SPACEPAL")->Rgba);
+        auto spacePalette = PaletteOf(*bni, "SPACEPAL");
+        _spacePalette = renderer.CreatePalette(spacePalette->Rgba);
         std::vector<byte> white(Palette::Size * 4, static_cast<byte>(ByteMax));
         _whitePalette = renderer.CreatePalette(white);
         Models = std::make_shared<FallModels>(renderer, bni, mti, _effects, _palette);
@@ -84,8 +87,10 @@ namespace Mdk::Game::Fall
 
         Hud = std::make_shared<FallHud>(renderer, *bni, _palette, fti, palette, mods);
 
-        _ground = std::make_unique<FallGround>(*mti->Textures.At(std::format("LEVEL{}", n)), mti->Textures.At(std::format("POD{}", n)));
-        _groundTexture = renderer.CreateIndexTexture(FallGround::Size, FallGround::Size, _ground->Indices);
+        auto groundName = std::format("LEVEL{}", n);
+        auto ground = Wide(wideMods.get(), groundName, *palette, FallGround::Size, mti->Textures.At(groundName));
+        _ground = std::make_unique<FallGround>(*ground, mti->Textures.At(std::format("POD{}", n)));
+        _groundTexture = renderer.CreateIndexTexture(_ground->Width, FallGround::Size, _ground->Indices);
         for (auto i = 1; i <= FallSim::CrawlerFrames; i++)
         {
             if (const auto* frame = mti->Textures.Find(std::format("L{}_C{:04}", n, i)))
@@ -94,9 +99,10 @@ namespace Mdk::Game::Fall
             }
         }
 
-        _space = MakeImage(*bni->GetImage("SPACE"));
+        _space = MakeImage(*Wide(wideMods.get(), "SPACE", *spacePalette, ToInt(ViewSize().Y), bni->GetImage("SPACE")));
         _moon = MakeImage(*bni->GetImage("MOON"));
-        _earth = MakeImage(*bni->GetImage("EARTH"));
+        auto earth = bni->GetImage("EARTH");
+        _earth = MakeImage(*Wide(wideMods.get(), "EARTH", *spacePalette, earth->Height, earth));
         for (auto i = 0; i < FallSim::HazeFrames; i++)
         {
             _haze.push_back(HazeTexture(Formats::Fall3d::Haze(*bni, std::format("ZOOM{:04}", i))));
@@ -118,6 +124,34 @@ namespace Mdk::Game::Fall
     {
         return Image{ _renderer.CreateIndexTexture(texture.Width, texture.Height, texture.Indices),
             Vector2(static_cast<float>(texture.Width), static_cast<float>(texture.Height)) };
+    }
+
+    std::shared_ptr<Formats::Texture> FallView::Wide(Mods::ModImages* mods, const std::string& name, const Formats::Palette& palette,
+        int height, std::shared_ptr<Formats::Texture> original)
+    {
+        if (mods == nullptr)
+        {
+            return original;
+        }
+
+        Formats::Texture blank;
+        blank.Name = name + WideSuffix;
+        blank.Width = 1;
+        blank.Height = 1;
+        blank.Indices = {0};
+        auto image = mods->Image(blank.Name, blank, palette);
+        if (!image || image->Height <= 0)
+        {
+            return original;
+        }
+
+        auto fitted = Mods::PaletteFit::Fit(*image, palette, height);
+        auto wide = std::make_shared<Formats::Texture>();
+        wide->Name = name;
+        wide->Width = fitted.Width;
+        wide->Height = fitted.Height;
+        wide->Indices = std::move(fitted.Indices);
+        return wide;
     }
 
     // A haze frame as 8 stacked masks, one per blend offset b (1-8): index 1 where the
@@ -220,7 +254,9 @@ namespace Mdk::Game::Fall
     {
         auto f = 1.f - sim.IntroLeft() / static_cast<float>(FallSim::IntroTicks);
         auto origin = Vector2((width - ViewSize().X) / 2.f, 0.f);
-        Quad(camera, width, RectangleF(origin.X, origin.Y, ViewSize().X, ViewSize().Y), BackDepth, Plain(_space.Texture, _spacePalette));
+        // A mod's wide space is as wide as its proportions make it, centred like the original.
+        auto spaceWidth = _space.Size.X * ViewSize().Y / _space.Size.Y;
+        Quad(camera, width, RectangleF((width - spaceWidth) / 2.f, origin.Y, spaceWidth, ViewSize().Y), BackDepth, Plain(_space.Texture, _spacePalette));
         auto grow = [f](Vector2 scale) { return (scale.X + scale.Y * f) / SpriteUnit; };
         auto moon = origin + MoonStart() - Vector2(0.f, MoonRise * f);
         Sprite(camera, width, _moon, moon, Vector2(grow(MoonScale())), BackDepth - LayerStep, _spacePalette);
@@ -234,14 +270,15 @@ namespace Mdk::Game::Fall
         auto centreRow = FallGround::CentreRow(sim.Time);
         if (_ground->UpdateTrack(centreRow))
         {
-            _renderer.UpdateTexture(_groundTexture, FallGround::Size, FallGround::Size, _ground->Indices);
+            _renderer.UpdateTexture(_groundTexture, _ground->Width, FallGround::Size, _ground->Indices);
         }
 
-        auto [screen, texels] = FallGround::Visible(camera, centreRow, area);
+        auto [screen, texels] = FallGround::Visible(camera, centreRow, area, _ground->Width);
         if (screen.Width > 0.f)
         {
             constexpr auto size = static_cast<float>(FallGround::Size);
-            auto uv = RectangleF(texels.X / size, texels.Y / size, texels.Width / size, texels.Height / size);
+            auto groundWidth = static_cast<float>(_ground->Width);
+            auto uv = RectangleF(texels.X / groundWidth, texels.Y / size, texels.Width / groundWidth, texels.Height / size);
             Quad(camera, width, screen, BackDepth, Plain(_groundTexture, _palette), uv);
         }
 

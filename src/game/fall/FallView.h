@@ -46,8 +46,11 @@ namespace Mdk::Game::Fall
         std::shared_ptr<FallModels> Models;
         std::shared_ptr<FallHud> Hud;
 
+        // The fall's view; mods' images for the HUD, wideMods' wide backdrops (in both looks, fitted to
+        // the palette).
         FallView(Engine::Render::Renderer& renderer, std::shared_ptr<Formats::Bni> bni, std::shared_ptr<Formats::TextureArchive> mti, int index,
-            std::shared_ptr<Formats::Fti> fti, std::shared_ptr<Mods::ModImages> mods = nullptr);
+            std::shared_ptr<Formats::Fti> fti, std::shared_ptr<Mods::ModImages> mods = nullptr,
+            std::shared_ptr<Mods::ModImages> wideMods = nullptr);
 
         // The colour behind the scene: palette colour 0 with the effects.
         Vector4 Backdrop() const { return _effects->Colour(0); }
@@ -107,6 +110,8 @@ namespace Mdk::Game::Fall
         // (300, 270 - 90 f) scaled (64 + 256 f) / 256, the earth (512²) centred at (300, 488 - 224 f)
         // scaled (300 + 128 f) / 256 by (100 + 42 f) / 256: a flattened disc rising from below.
         static Vector2 ViewSize() { return Vector2(600.f, ViewHeight); }
+        // Personal tweak: a mod's wider backdrop is NAME_WIDE.png (SPACE, EARTH, LEVELn).
+        static constexpr const char* WideSuffix = "_WIDE";
         static constexpr float SpriteUnit = 256.f;
         static Vector2 MoonStart() { return Vector2(300.f, 270.f); }
         static constexpr float MoonRise = 90.f;
@@ -169,6 +174,13 @@ namespace Mdk::Game::Fall
         static std::shared_ptr<Formats::Palette> PaletteOf(const Formats::Bni& bni, const std::string& name);
 
         Image MakeImage(const Formats::Texture& texture);
+
+        // Personal tweak: a mod's wider version of a backdrop (WideSuffix, the original centred in it at
+        // any scale), fitted to palette at the original's height, so it keeps the original look and the
+        // palette effects (the whitening, the red) and the ground's track can be written into it; the
+        // original without one.
+        static std::shared_ptr<Formats::Texture> Wide(Mods::ModImages* mods, const std::string& name, const Formats::Palette& palette,
+            int height, std::shared_ptr<Formats::Texture> original);
 
         // A haze frame as 8 stacked masks, one per blend offset b (1-8): index 1 where the
         // pixel's offset is b, so each level draws with its own alpha.

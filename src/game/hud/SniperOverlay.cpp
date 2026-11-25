@@ -11,6 +11,8 @@
 #include "formats/SpriteAnimation.h"
 #include "formats/Texture.h"
 #include "game/mods/CanvasImages.h"
+#include "game/mods/ModImages.h"
+#include "game/mods/PaletteFit.h"
 
 namespace Mdk::Game::Hud
 {
@@ -18,7 +20,7 @@ namespace Mdk::Game::Hud
     using Scripts::SniperRounds;
 
     SniperOverlay::SniperOverlay(Renderer& renderer, Formats::Bni& sprites, std::shared_ptr<Formats::Palette> palette, int paletteTexture,
-        const std::shared_ptr<Mods::ModImages>& mods)
+        const std::shared_ptr<Mods::ModImages>& mods, const std::shared_ptr<Mods::ModImages>& wideMods)
         : _renderer(renderer)
     {
         _colours = std::move(palette);
@@ -26,6 +28,7 @@ namespace Mdk::Game::Hud
         _mods = mods;
         auto mask = Formats::SniperScreen::Mask(sprites);
         _frame = Load(FrameImage, *CutView(*Formats::SniperScreen::Frame(sprites), *mask), Vector2::Zero());
+        _wide = LoadWide((wideMods != nullptr ? wideMods : mods).get());
         _mask = Load(MaskImage, *mask, Vector2::Zero());
         auto cross = sprites.GetAnimation(Cross)->GetFrame(0);
         _cross = Load(Mods::CanvasImages::FrameName(Cross, 0), *cross.Image,
@@ -77,6 +80,64 @@ namespace Mdk::Game::Hud
     {
         return {Mods::CanvasImages::Create(_renderer, _mods, name, texture, *_colours, _palette),
             Vector2(static_cast<float>(texture.Width), static_cast<float>(texture.Height)), hotspot};
+    }
+
+    std::optional<SniperOverlay::Image> SniperOverlay::LoadWide(Mods::ModImages* mods)
+    {
+        if (mods == nullptr)
+        {
+            return std::nullopt;
+        }
+
+        Formats::Texture blank;
+        blank.Name = WideImage;
+        blank.Width = 1;
+        blank.Height = 1;
+        blank.Indices = {0};
+        auto image = mods->Image(WideImage, blank, *_colours);
+        if (!image || image->Height <= 0)
+        {
+            return std::nullopt;
+        }
+
+        auto fitted = Mods::PaletteFit::Fit(*image, *_colours, ToInt(ScreenHeight));
+        auto id = _renderer.CreateIndexTexture(fitted.Width, fitted.Height, fitted.Indices);
+        _renderer.ReplaceImage(id, _palette, image->Width, image->Height, std::move(image->Rgba));
+        return Image{id, Vector2(static_cast<float>(fitted.Width), static_cast<float>(fitted.Height)), Vector2::Zero()};
+    }
+
+    std::vector<SniperOverlay::Strip> SniperOverlay::WideStrips(float canvasWidth, float left, float imageAspect)
+    {
+        auto width = Renderer::CanvasHeight * imageAspect;
+        auto edge = (canvasWidth - width) / 2.f;
+        std::vector<Strip> strips;
+        for (auto [from, to] : {std::pair{0.f, left}, std::pair{canvasWidth - left, canvasWidth}})
+        {
+            auto a = MathF::Max(from, edge);
+            auto b = MathF::Min(to, edge + width);
+            if (b > a)
+            {
+                strips.push_back({a, b, (a - edge) / width, (b - edge) / width});
+            }
+        }
+
+        return strips;
+    }
+
+    void SniperOverlay::DrawWide(float canvasWidth, float left)
+    {
+        if (!_wide)
+        {
+            return;
+        }
+
+        auto size = _wide->Size;
+        for (const auto& strip : WideStrips(canvasWidth, left, size.X / size.Y))
+        {
+            // In the index texture's pixels (the enhanced look's image is sampled by the same 0 to 1).
+            _renderer.DrawImage(_wide->Texture, _palette, size, RectangleF(strip.U0 * size.X, 0.f, (strip.U1 - strip.U0) * size.X, size.Y),
+                RectangleF(strip.From, 0.f, strip.To - strip.From, Renderer::CanvasHeight), Vector4::One());
+        }
     }
 
     std::shared_ptr<Formats::Texture> SniperOverlay::CutView(const Formats::Texture& frame, const Formats::Texture& mask)
@@ -179,6 +240,7 @@ namespace Mdk::Game::Hud
         {
             _renderer.FillRect(RectangleF(0.f, 0.f, MathF::Ceiling(left), Renderer::CanvasHeight), Black);
             _renderer.FillRect(RectangleF(MathF::Floor(canvasWidth - left), 0.f, MathF::Ceiling(left), Renderer::CanvasHeight), Black);
+            DrawWide(canvasWidth, left);
         }
 
         auto screen = Screen{&_renderer, _palette, scale, left};

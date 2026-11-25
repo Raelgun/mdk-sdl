@@ -7,7 +7,7 @@
 namespace Mdk::Game::Fall
 {
     FallGround::FallGround(const Formats::Texture& ground, std::shared_ptr<Formats::Texture> pod)
-        : _ground(ground.Indices), _pod(std::move(pod))
+        : Width(ground.Width), _ground(ground.Indices), _pod(std::move(pod))
     {
         Indices = _ground;
     }
@@ -32,19 +32,19 @@ namespace Mdk::Game::Fall
         {
             auto w = TrackWidth(y - row);
             auto podX = _pod->Width / 2 - w;
-            std::copy_n(_pod->Indices.begin() + (y * _pod->Width + podX), 2 * w, Indices.begin() + (y * Size + static_cast<int>(CentreColumn) - w));
+            std::copy_n(_pod->Indices.begin() + (y * _pod->Width + podX), 2 * w, Indices.begin() + (y * Width + static_cast<int>(CentreColumn(Width)) - w));
         }
 
         _trackRow = row;
         return true;
     }
 
-    std::pair<RectangleF, RectangleF> FallGround::Visible(Vector3 camera, float centreRow, RectangleF view)
+    std::pair<RectangleF, RectangleF> FallGround::Visible(Vector3 camera, float centreRow, RectangleF view, int groundWidth)
     {
         auto s = camera.Z / UnitHeight;
-        auto u0 = CentreColumn + Parallax * camera.X - s * view.Width / 2.f;
+        auto u0 = CentreColumn(groundWidth) + Parallax * camera.X - s * view.Width / 2.f;
         auto v0 = centreRow - Parallax * camera.Y + s * (view.Y - ViewCentreY);
-        auto texels = RectangleF::Intersect(RectangleF(u0, v0, s * view.Width, s * view.Height), RectangleF(0.f, 0.f, Size, Size));
+        auto texels = RectangleF::Intersect(RectangleF(u0, v0, s * view.Width, s * view.Height), RectangleF(0.f, 0.f, static_cast<float>(groundWidth), Size));
         if (texels.Width <= 0.f || texels.Height <= 0.f || s <= 0.f)
         {
             return { RectangleF::Empty(), RectangleF::Empty() };

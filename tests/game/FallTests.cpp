@@ -11,6 +11,7 @@
 #include "core/Drawing.h"
 #include "core/Numerics.h"
 #include "engine/render/Renderer.h"
+#include "formats/Texture.h"
 #include "game/fall/FallGround.h"
 #include "game/fall/FallMissile.h"
 #include "game/fall/FallSim.h"
@@ -315,4 +316,40 @@ TEST_CASE("FallTests.TrailsTurnYellowAndOpaqueOverTheirLastEightSegments")
     CHECK(FallView::TrailColour(24, Count) == Vertex::Rgba(255, 255, 255, 215));
     CHECK(FallView::TrailColour(25, Count) == Vertex::Rgba(255, 255, 223, 220));
     CHECK(FallView::TrailColour(31, Count) == Vertex::Rgba(255, 255, 31, 250));
+}
+
+TEST_CASE("FallTests.WideGroundCoversA32By9ViewFromTheStart")
+{
+    // Personal tweak: 32:9 is 1280 wide; the original leaves 128 pixels each side, a 1536-wide ground
+    // (the original centred) covers it all, the same texels in the middle.
+    Vector3 camera(0.f, 0.f, FallGround::UnitHeight);
+    RectangleF view(0.f, 0.f, 1280.f, 360.f);
+    auto original = FallGround::Visible(camera, FallGround::CentreRow(0.f), view).first;
+    CHECK((original == RectangleF(128.f, 0.f, 1024.f, 360.f)));
+    auto [screen, texels] = FallGround::Visible(camera, FallGround::CentreRow(0.f), view, 1536);
+    CHECK((screen == RectangleF(0.f, 0.f, 1280.f, 360.f)));
+    CHECK((texels == RectangleF(128.f, 644.f, 1280.f, 360.f)));
+}
+
+TEST_CASE("FallTests.WideGroundGetsTheTrackInItsMiddle")
+{
+    constexpr int Wide = 1536;
+    constexpr byte Track = 9;
+    Mdk::Formats::Texture ground;
+    ground.Width = Wide;
+    ground.Height = FallGround::Size;
+    ground.Indices.resize(Wide * FallGround::Size);
+    auto pod = std::make_shared<Mdk::Formats::Texture>();
+    pod->Width = 128;
+    pod->Height = FallGround::Size;
+    pod->Indices.assign(128 * FallGround::Size, Track);
+    FallGround fall(ground, pod);
+    CHECK(fall.UpdateTrack(FallGround::CentreRow(0.f)));
+
+    // The track's first row: 16 texels each side of the middle column (768).
+    auto row = ToInt(MathF::Round(FallGround::CentreRow(0.f) - 108.f * 80.f / 256.f));
+    CHECK(fall.Indices[row * Wide + 768 - 16] == Track);
+    CHECK(fall.Indices[row * Wide + 768 + 15] == Track);
+    CHECK(fall.Indices[row * Wide + 768 - 17] == 0);
+    CHECK(fall.Indices[row * Wide + 768 + 16] == 0);
 }

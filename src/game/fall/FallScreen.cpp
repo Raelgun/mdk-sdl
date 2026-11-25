@@ -42,7 +42,9 @@ namespace Mdk::Game::Fall
         const auto& data = ui.Data();
         auto bni = Formats::Bni::Load(data->PathOf("FALL3D/FALL3D.BNI"));
         auto mti = Formats::TextureArchive::Load(data->PathOf(std::format("FALL3D/FALL3D_{}.MTI", n)));
-        _view = std::make_unique<FallView>(ui.Renderer(), bni, mti, index, ui.Fti, ui.CanvasMods(state.Level));
+        // The original look has no mod images, but for the wide backdrops: an opt-in extra fitted to the palette.
+        auto mods = ui.CanvasMods(state.Level);
+        _view = std::make_unique<FallView>(ui.Renderer(), bni, mti, index, ui.Fti, mods, mods != nullptr ? mods : ui.MenuImages());
         _sounds = std::make_shared<Audio::SoundBank>(std::vector<std::shared_ptr<Formats::Sni>>{ Formats::Sni::Load(data->PathOf("FALL3D/FALL3D.SNI")) });
         _pause = std::make_shared<Menu::PauseMenu>(ui);
 
